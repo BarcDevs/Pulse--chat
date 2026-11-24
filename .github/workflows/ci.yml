@@ -1,0 +1,51 @@
+name: CI
+
+# Never add a pull_request_target trigger to any workflow (GitHub blocks it globally
+# as a supply-chain risk). Allowed triggers: pull_request, push, workflow_run,
+# workflow_dispatch.
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Format, Lint, Typecheck, Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        run: python3 -m pip install --user uv
+
+      - name: Install dependencies (lockfile exact)
+        run: python3 -m uv sync --frozen
+
+      - name: Format check
+        run: .venv/bin/ruff format --check .
+
+      - name: Lint
+        run: .venv/bin/ruff check .
+
+      - name: Typecheck
+        run: .venv/bin/mypy app tests
+
+      - name: Tests
+        run: .venv/bin/pytest -q
+
+  image:
+    name: Production image builds
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the runner image
+        run: docker build --target runner -t pulse-chat:ci .
