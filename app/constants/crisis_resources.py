@@ -10,6 +10,7 @@
 # - findahelpline.com: run by ThroughLine, free, partners with helplines in 175+ countries.
 # - ERAN's chat, WhatsApp and SMS channels run 08:00-02:00 in Hebrew only: never present them as
 #   24/7. ERAN also serves Arabic via extension 7 (not used here).
+# - Hatzalah 1221: supplied by Bar on 2026-11-24, not searched.
 # APPROVED by Bar on 2026-11-24 (his answer in the chat session) on this evidence: web searches
 # plus the official ERAN, European Commission and Find a Helpline pages. The official gov.il and
 # samhsa.gov pages were not readable (403), so the Israeli and US numbers rest on many consistent
@@ -20,7 +21,8 @@ CRISIS_RESOURCES = {
     ),
     'IL': (
         'ERAN emotional first aid: call 1201, free, 24/7, Hebrew. '
-        'Emergency: 101 (Magen David Adom), 100 (Police).'
+        'Emergency: 101 (Magen David Adom), 100 (Police), 1221 (Hatzalah, volunteer emergency '
+        'medical service).'
     ),
 }
 
