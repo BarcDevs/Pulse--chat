@@ -15,7 +15,7 @@ from app.providers.llm_provider import LlmProvider
 from app.schemas.chat.chat_event_schema import ChatEvent
 
 API_KEY = 'test-key-0123456789'
-API_PREFIX = '/api/v1/chat'
+API_PREFIX = '/api/chat'
 
 
 class FakePublisher:

@@ -5,7 +5,7 @@ from tests.conftest import API_PREFIX
 def test_committed_openapi_matches_the_code() -> None:
     committed = OPENAPI_PATH.read_text(encoding='utf-8').replace('\r\n', '\n')
     assert committed == render_openapi_schema(API_PREFIX), (
-        'run: python -m app.openapi_schema /api/v1/chat'
+        'run: python -m app.openapi_schema <prefix>'
     )
 
 

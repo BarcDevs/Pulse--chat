@@ -13,7 +13,7 @@ LlmProviderName = Literal['openai', 'google', 'echo']
 
 # An empty or short shared key would let any caller in, so the service refuses to start with one.
 MIN_INTERNAL_KEY_LENGTH = 16
-# A path that starts with a slash and does not end with one, for example /api/v2/chat.
+# A path that starts with a slash and does not end with one, for example /api/chat.
 API_PREFIX_PATTERN = r'^/[A-Za-z0-9/_.-]*[A-Za-z0-9_.-]$'
 
 

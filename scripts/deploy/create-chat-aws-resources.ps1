@@ -1,7 +1,7 @@
 # One-time setup of the chat service's AWS secrets, parameter and database. Run it yourself in
 # PowerShell with your admin AWS profile (Claude's tools are not allowed to write secrets):
 #
-#   .\scripts\deploy\create-chat-aws-resources.ps1 -ApiPrefix '/api/v1/chat'
+#   .\scripts\deploy\create-chat-aws-resources.ps1 -ApiPrefix '<prefix>'
 #
 # It creates:
 #   - Secrets Manager  pulse/app/CHAT_INTERNAL_API_KEY  random key shared with the Node server

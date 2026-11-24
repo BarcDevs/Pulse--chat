@@ -46,7 +46,7 @@ on the box itself.** The app reads them once at startup through the config modul
 | `pulse/app/REDIS_PASSWORD` | Redis container password (already exists for the server) |
 
 **Required parameter** (Parameter Store, not a secret): `/pulse/chat/api-prefix`, the URL prefix of the chat routes
-(for example `/api/v1/chat`). The redeploy script reads it; the Node server must use the same value as
+(for example `/api/chat`). The redeploy script reads it; the Node server must use the same value as
 `CHAT_SERVICE_API_PREFIX`.
 
 ## Database connection string
