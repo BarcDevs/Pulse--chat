@@ -22,6 +22,14 @@ COPY . .
 EXPOSE 8080
 CMD ["fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8080"]
 
+# ---- Migrations: run once per release before the runner swaps (the deploy script does it)
+FROM deps AS migrate
+ENV PATH="/app/.venv/bin:$PATH"
+COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini ./
+CMD ["alembic", "upgrade", "head"]
+
 # ---- Production runner
 FROM base AS runner
 COPY --from=deps /app/.venv /app/.venv

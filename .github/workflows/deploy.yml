@@ -50,8 +50,18 @@ jobs:
           target: runner
           push: true
           tags: |
-            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:${{ env.DEPLOY_SHA }}
-            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:latest
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:runner-${{ env.DEPLOY_SHA }}
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:runner-latest
+
+      - name: Build and push migrate image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: |
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:migrate-${{ env.DEPLOY_SHA }}
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:migrate-latest
 
       - name: Trigger redeploy on EC2 via SSM
         id: deploy
