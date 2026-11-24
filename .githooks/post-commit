@@ -1,0 +1,76 @@
+#!/usr/bin/env sh
+# Auto-bumps the version in pyproject.toml per commit type (see GIT_RULES.md):
+#   feat                  -> minor bump, patch reset to 0
+#   fix/rfc/refactor/perf -> patch bump
+#   any type + `!` or a BREAKING CHANGE footer -> major bump
+# SKIP_VERSION_BUMP guards against re-triggering itself on the amend below
+# (git still runs post-commit on --amend even with --no-verify).
+# Not run mid-rebase/cherry-pick/merge -- amending there is invalid.
+# Adapted from the Pulse Node hook: same rules, pyproject.toml instead of package.json.
+
+if [ -n "$SKIP_VERSION_BUMP" ]; then
+    exit 0
+fi
+
+gitDir=$(git rev-parse --git-dir)
+if [ -d "$gitDir/rebase-merge" ] || [ -d "$gitDir/rebase-apply" ] || \
+   [ -f "$gitDir/CHERRY_PICK_HEAD" ] || [ -f "$gitDir/MERGE_HEAD" ]; then
+    exit 0
+fi
+
+commitMsg=$(git log -1 --pretty=%B)
+
+case "$commitMsg" in
+    *Version-Bump:*) exit 0 ;;
+esac
+
+subject=$(printf '%s' "$commitMsg" | head -1)
+
+bumpType=""
+case "$subject" in
+    feat*!*|fix*!*|rfc*!*|refactor*!*|perf*!*) bumpType="major" ;;
+    feat*) bumpType="minor" ;;
+    fix*|rfc*|refactor*|perf*) bumpType="patch" ;;
+esac
+
+case "$commitMsg" in
+    *BREAKING\ CHANGE*) bumpType="major" ;;
+esac
+
+[ -z "$bumpType" ] && exit 0
+[ -f pyproject.toml ] || exit 0
+
+bump() {
+    maj=$(echo "$1" | cut -d. -f1)
+    min=$(echo "$1" | cut -d. -f2)
+    pat=$(echo "$1" | cut -d. -f3)
+    case "$bumpType" in
+        major) maj=$((maj + 1)); min=0; pat=0 ;;
+        minor) min=$((min + 1)); pat=0 ;;
+        patch) pat=$((pat + 1)) ;;
+    esac
+    echo "$maj.$min.$pat"
+}
+
+current=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' pyproject.toml | head -1)
+[ -z "$current" ] && exit 1
+newVer=$(bump "$current")
+
+# Tag collision: a parallel branch already took this version. Re-apply on the highest v* tag.
+if git rev-parse -q --verify "refs/tags/v$newVer" > /dev/null; then
+    takenVer="$newVer"
+    top=$(git tag -l 'v*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+    newVer=$(bump "$top")
+    echo "post-commit: v$takenVer already tagged (parallel branch), using $newVer"
+fi
+
+sed -i "s/^version = \"$current\"$/version = \"$newVer\"/" pyproject.toml
+
+git add pyproject.toml
+SKIP_VERSION_BUMP=1 git commit --amend -m "$commitMsg
+
+Version-Bump: $newVer" --no-verify > /dev/null
+
+git tag "v$newVer"
+
+echo "post-commit: bumped version to $newVer ($bumpType)"
