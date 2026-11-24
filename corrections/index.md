@@ -18,3 +18,11 @@ How to run, check and hand over work during development sessions.
 |---|---|
 | 24/11/2026 | A Windows block means stop that step and hand Bar the exact commands, never work around it |
 | 24/11/2026 | Importing from .sources must include git init |
+
+## Aws Resources — [[corrections/aws-resources]]
+Auto-recorded corrections.
+
+| Date | Entry |
+|---|---|
+| 24/11/2026 | Do not put non-secret config in AWS Secrets Manager |
+| 24/11/2026 | Chat API version is set in the Docker build, not Parameter Store |
