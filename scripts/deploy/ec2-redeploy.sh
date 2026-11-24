@@ -96,6 +96,12 @@ ensure_networks() {
         || docker network create --internal --subnet 172.30.1.0/24 pulse_internal > /dev/null
 }
 
+# Last good image tag, kept in Parameter Store so a replaced box can boot the version that last
+# passed its health check (the same /pulse/last-good/<service> convention as the server and client).
+write_last_good() {
+    aws ssm put-parameter --region "$REGION" --name "/pulse/last-good/chat"         --value "$1" --type String --overwrite > /dev/null
+}
+
 is_running() {
     [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = "true" ]
 }
@@ -231,6 +237,7 @@ docker update --restart=unless-stopped "$APP_NAME" > /dev/null 2>&1 || true
 
 if is_running "$APP_NAME" && container_health_check "$APP_NAME"; then
     echo "Deploy succeeded, container healthy."
+    write_last_good "$IMAGE_TAG"
     docker rm -f "$APP_NAME-prev" 2>/dev/null || true
     prune_old_images "$ECR/$REPO" 4
     exit 0
