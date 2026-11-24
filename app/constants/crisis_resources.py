@@ -8,7 +8,12 @@
 # - 112: "available worldwide on GSM mobile networks" and used outside the EU in "some
 #   countries" (European Commission page, read in full); not guaranteed everywhere.
 # - findahelpline.com: run by ThroughLine, free, partners with helplines in 175+ countries.
-# The product owner still signs off on every entry before launch.
+# - ERAN's chat, WhatsApp and SMS channels run 08:00-02:00 in Hebrew only: never present them as
+#   24/7. ERAN also serves Arabic via extension 7 (not used here).
+# APPROVED by Bar on 2026-11-24 (his answer in the chat session) on this evidence: web searches
+# plus the official ERAN, European Commission and Find a Helpline pages. The official gov.il and
+# samhsa.gov pages were not readable (403), so the Israeli and US numbers rest on many consistent
+# secondary sources. Re-check these two before any change to this table.
 CRISIS_RESOURCES = {
     'US': (
         '988 Suicide and Crisis Lifeline: call or text 988, free, 24/7. Emergency services: 911.'
