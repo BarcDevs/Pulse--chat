@@ -1,0 +1,61 @@
+from uuid import UUID
+
+from sqlalchemy import select, tuple_
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.constants.chat import MessageRole, MessageStatus
+from app.models.message import Message
+from app.pagination.cursor import Cursor
+
+
+class MessageRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(
+        self,
+        conversation_id: UUID,
+        role: MessageRole,
+        content: str,
+        status: MessageStatus,
+    ) -> Message:
+        message = Message(
+            conversation_id=conversation_id,
+            role=role,
+            content=content,
+            status=status,
+        )
+        self._session.add(message)
+        await self._session.flush()
+        return message
+
+    async def get(self, message_id: UUID) -> Message | None:
+        return await self._session.get(Message, message_id)
+
+    async def list_page(
+        self,
+        conversation_id: UUID,
+        limit: int,
+        cursor: Cursor | None,
+    ) -> list[Message]:
+        query = select(Message).where(Message.conversation_id == conversation_id)
+        if cursor:
+            query = query.where(
+                tuple_(Message.created_at, Message.id) > tuple_(cursor.timestamp, cursor.id),
+            )
+        query = query.order_by(Message.created_at, Message.id)
+        return list(await self._session.scalars(query.limit(limit)))
+
+    async def recent(self, conversation_id: UUID, limit: int) -> list[Message]:
+        query = (
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(limit)
+        )
+        return list(reversed(list(await self._session.scalars(query))))
+
+    async def finish(self, message: Message, content: str, status: MessageStatus) -> None:
+        message.content = content
+        message.status = status
+        await self._session.flush()

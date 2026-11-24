@@ -1,0 +1,3 @@
+API_KEY_HEADER = 'X-Internal-API-Key'
+USER_ID_HEADER = 'X-User-ID'
+REQUEST_ID_HEADER = 'X-Request-ID'
