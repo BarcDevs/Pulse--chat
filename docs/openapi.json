@@ -300,9 +300,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/chat/conversations": {
+    "/api/version/chat/conversations": {
       "delete": {
-        "operationId": "delete_all_conversations_api_chat_conversations_delete",
+        "operationId": "delete_all_conversations_api_version_chat_conversations_delete",
         "parameters": [
           {
             "in": "header",
@@ -355,7 +355,7 @@
         "summary": "Delete All Conversations"
       },
       "get": {
-        "operationId": "list_conversations_api_chat_conversations_get",
+        "operationId": "list_conversations_api_version_chat_conversations_get",
         "parameters": [
           {
             "in": "query",
@@ -443,9 +443,9 @@
         "summary": "List Conversations"
       }
     },
-    "/api/chat/conversations/{conversation_id}": {
+    "/api/version/chat/conversations/{conversation_id}": {
       "delete": {
-        "operationId": "delete_conversation_api_chat_conversations__conversation_id__delete",
+        "operationId": "delete_conversation_api_version_chat_conversations__conversation_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -508,9 +508,9 @@
         "summary": "Delete Conversation"
       }
     },
-    "/api/chat/conversations/{conversation_id}/messages": {
+    "/api/version/chat/conversations/{conversation_id}/messages": {
       "get": {
-        "operationId": "list_messages_api_chat_conversations__conversation_id__messages_get",
+        "operationId": "list_messages_api_version_chat_conversations__conversation_id__messages_get",
         "parameters": [
           {
             "in": "path",
@@ -608,9 +608,9 @@
         "summary": "List Messages"
       }
     },
-    "/api/chat/messages": {
+    "/api/version/chat/messages": {
       "post": {
-        "operationId": "send_message_api_chat_messages_post",
+        "operationId": "send_message_api_version_chat_messages_post",
         "parameters": [
           {
             "in": "header",

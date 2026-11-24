@@ -8,7 +8,7 @@ from app.config.settings import Settings
 from app.constants.headers import API_KEY_HEADER, USER_ID_HEADER
 from app.constants.idempotency import MAX_IDEMPOTENCY_KEY_LENGTH
 from app.middlewares.trace_context import parse_trace_id
-from tests.conftest import API_KEY, API_PREFIX, FakePublisher
+from tests.conftest import API_KEY, API_PREFIX, API_VERSION, FakePublisher
 
 MESSAGES = f'{API_PREFIX}/messages'
 CONVERSATIONS = f'{API_PREFIX}/conversations'
@@ -23,7 +23,7 @@ def settings() -> Settings:
         chat_internal_api_key=SecretStr(API_KEY),
         database_url='sqlite+aiosqlite:///:memory:',
         redis_url='redis://unused',
-        chat_api_prefix=API_PREFIX,
+        chat_api_version=API_VERSION,
         llm_provider='echo',
         rate_limit_messages=3,
         rate_limit_window_seconds=60,

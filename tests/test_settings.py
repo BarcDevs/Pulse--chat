@@ -13,7 +13,7 @@ def make_settings(key: str) -> Settings:
         chat_internal_api_key=SecretStr(key),
         database_url=DATABASE_URL,
         redis_url=REDIS_URL,
-        chat_api_prefix='/api/test',
+        chat_api_version='test',
     )
 
 

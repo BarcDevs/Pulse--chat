@@ -15,7 +15,8 @@ from app.providers.llm_provider import LlmProvider
 from app.schemas.chat.chat_event_schema import ChatEvent
 
 API_KEY = 'test-key-0123456789'
-API_PREFIX = '/api/chat'
+API_VERSION = 'version'
+API_PREFIX = f'/api/{API_VERSION}/chat'
 
 
 class FakePublisher:
@@ -44,7 +45,7 @@ def settings() -> Settings:
         chat_internal_api_key=SecretStr(API_KEY),
         database_url='sqlite+aiosqlite:///:memory:',
         redis_url='redis://unused',
-        chat_api_prefix=API_PREFIX,
+        chat_api_version=API_VERSION,
         llm_provider='echo',
     )
 

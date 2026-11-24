@@ -1,6 +1,6 @@
 """Exports the OpenAPI document the Node server builds its types from.
 
-Run `python -m app.openapi_schema <prefix>` (the value of CHAT_API_PREFIX) after any route or
+Run `python -m app.openapi_schema <version>` (the value of CHAT_API_VERSION) after any route or
 schema change; a test fails when docs/openapi.json is stale.
 """
 
@@ -18,12 +18,12 @@ OPENAPI_PATH = Path(__file__).resolve().parent.parent / 'docs' / 'openapi.json'
 PLACEHOLDER_KEY = 'x' * 16
 
 
-def build_openapi_schema(api_prefix: str) -> dict[str, Any]:
+def build_openapi_schema(api_version: str) -> dict[str, Any]:
     settings = Settings(
         _env_file=None,
         environment='development',
         chat_internal_api_key=SecretStr(PLACEHOLDER_KEY),
-        chat_api_prefix=api_prefix,
+        chat_api_version=api_version,
         database_url='sqlite+aiosqlite:///:memory:',
         redis_url='redis://unused',
         llm_provider='echo',
@@ -31,9 +31,9 @@ def build_openapi_schema(api_prefix: str) -> dict[str, Any]:
     return create_application(settings).openapi()
 
 
-def render_openapi_schema(api_prefix: str) -> str:
+def render_openapi_schema(api_version: str) -> str:
     return (
-        json.dumps(build_openapi_schema(api_prefix), indent=2, sort_keys=True, ensure_ascii=False)
+        json.dumps(build_openapi_schema(api_version), indent=2, sort_keys=True, ensure_ascii=False)
         + '\n'
     )
 
