@@ -17,6 +17,8 @@ from app.providers.llm_provider import LlmProvider
 from app.providers.provider_factory import build_provider
 from app.publishers.event_publisher import EventPublisher
 from app.publishers.redis_event_publisher import RedisEventPublisher
+from app.ratelimit.rate_limiter import RateLimiter
+from app.ratelimit.rate_limiter_factory import build_rate_limiter
 from app.routes import chat_route, health_route
 from app.services.chat_service import ChatService
 from app.services.reply_service import ReplyService
@@ -27,6 +29,7 @@ def create_application(
     publisher: EventPublisher | None = None,
     provider: LlmProvider | None = None,
     guardrail: Guardrail | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -50,6 +53,7 @@ def create_application(
         app.state.session_factory = session_factory
         app.state.chat_service = ChatService(open_store)
         llm_client = httpx.AsyncClient(timeout=settings.llm_timeout_seconds)
+        app.state.rate_limiter = rate_limiter or build_rate_limiter(settings, redis_client)
         app.state.reply_service = ReplyService(
             open_store,
             provider or build_provider(settings, llm_client),
@@ -73,5 +77,5 @@ def create_application(
     app.middleware('http')(attach_request_id)
     register_error_handlers(app)
     app.include_router(health_route.router)
-    app.include_router(chat_route.router)
+    app.include_router(chat_route.router, prefix=settings.chat_api_prefix)
     return app

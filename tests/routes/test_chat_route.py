@@ -4,10 +4,10 @@ from httpx import AsyncClient
 
 from app.constants.chat import MAX_MESSAGE_LENGTH
 from app.constants.headers import API_KEY_HEADER, USER_ID_HEADER
-from tests.conftest import API_KEY, FakePublisher
+from tests.conftest import API_KEY, API_PREFIX, FakePublisher
 
-MESSAGES = '/api/v1/chat/messages'
-CONVERSATIONS = '/api/v1/chat/conversations'
+MESSAGES = f'{API_PREFIX}/messages'
+CONVERSATIONS = f'{API_PREFIX}/conversations'
 
 
 async def send(client: AsyncClient, headers: dict[str, str], **body: object) -> dict[str, str]:

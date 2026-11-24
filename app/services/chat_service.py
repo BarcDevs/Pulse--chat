@@ -4,6 +4,7 @@ from uuid import UUID
 from app.constants.chat import TITLE_MAX_LENGTH, MessageRole, MessageStatus
 from app.db.chat_store import ChatStore, ChatStoreFactory
 from app.errors import error_factory
+from app.errors.duplicate_idempotency_key import DuplicateIdempotencyKeyError
 from app.models.conversation import Conversation
 from app.pagination.cursor import Cursor
 from app.pagination.page_builder import build_page, parse_cursor
@@ -36,23 +37,21 @@ class ChatService:
         user_id: UUID,
         request: SendMessageRequest,
         request_id: str,
-    ) -> tuple[SendMessageResponse, ReplyJob]:
-        async with self._open_store() as store:
-            conversation = await self._get_or_create(store, user_id, request)
-            message = await store.messages.add(
-                conversation.id,
-                MessageRole.USER,
-                request.content,
-                MessageStatus.COMPLETE,
-            )
-            await store.conversations.touch(conversation.id)
-            await store.commit()
-            response = SendMessageResponse(
-                conversation_id=conversation.id,
-                message_id=message.id,
-            )
-        job = ReplyJob(user_id, conversation.id, request_id, request.context)
-        return response, job
+        idempotency_key: str | None = None,
+    ) -> tuple[SendMessageResponse, ReplyJob | None]:
+        """Stores the user message. The job is None when the key was already used: the first
+        response is returned again and no second reply is generated."""
+        if idempotency_key:
+            replay = await self._replay(user_id, idempotency_key)
+            if replay:
+                return replay, None
+        try:
+            return await self._accept(user_id, request, request_id, idempotency_key)
+        except DuplicateIdempotencyKeyError:
+            replay = await self._replay(user_id, idempotency_key or '')
+            if replay is None:
+                raise
+            return replay, None
 
     async def list_conversations(
         self,
@@ -93,6 +92,48 @@ class ChatService:
             conversation = await self._require_conversation(store, user_id, conversation_id)
             await store.conversations.delete(conversation)
             await store.commit()
+
+    async def delete_all_conversations(self, user_id: UUID) -> None:
+        async with self._open_store() as store:
+            await store.idempotency.delete_all_for_user(user_id)
+            await store.conversations.delete_all_for_user(user_id)
+            await store.commit()
+
+    async def _accept(
+        self,
+        user_id: UUID,
+        request: SendMessageRequest,
+        request_id: str,
+        idempotency_key: str | None,
+    ) -> tuple[SendMessageResponse, ReplyJob]:
+        async with self._open_store() as store:
+            await store.idempotency.purge_expired(user_id)
+            conversation = await self._get_or_create(store, user_id, request)
+            message = await store.messages.add(
+                conversation.id,
+                MessageRole.USER,
+                request.content,
+                MessageStatus.COMPLETE,
+            )
+            if idempotency_key:
+                await store.idempotency.add(user_id, idempotency_key, conversation.id, message.id)
+            await store.conversations.touch(conversation.id)
+            await store.commit()
+            response = SendMessageResponse(
+                conversation_id=conversation.id,
+                message_id=message.id,
+            )
+        return response, ReplyJob(user_id, conversation.id, request_id, request.context)
+
+    async def _replay(self, user_id: UUID, idempotency_key: str) -> SendMessageResponse | None:
+        async with self._open_store() as store:
+            stored = await store.idempotency.get(user_id, idempotency_key)
+        if stored is None:
+            return None
+        return SendMessageResponse(
+            conversation_id=stored.conversation_id,
+            message_id=stored.message_id,
+        )
 
     async def _get_or_create(
         self,

@@ -15,6 +15,7 @@ def make_settings(**overrides: object) -> Settings:
         'chat_internal_api_key': SecretStr('k' * 16),
         'database_url': 'sqlite+aiosqlite:///:memory:',
         'redis_url': 'redis://unused',
+        'chat_api_prefix': '/api/test',
     }
     return Settings(_env_file=None, **{**values, **overrides})  # type: ignore[arg-type]
 

@@ -6,10 +6,10 @@ from httpx import AsyncClient
 
 from app.providers.llm_provider import LlmProvider, ProviderMessage
 from app.schemas.chat.send_message_schema import ChatContext
-from tests.conftest import FakePublisher
+from tests.conftest import API_PREFIX, FakePublisher
 
-MESSAGES = '/api/v1/chat/messages'
-CONVERSATIONS = '/api/v1/chat/conversations'
+MESSAGES = f'{API_PREFIX}/messages'
+CONVERSATIONS = f'{API_PREFIX}/conversations'
 
 
 class ScriptedProvider:

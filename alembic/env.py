@@ -8,7 +8,7 @@ from alembic import context
 from app.config.settings import get_settings
 from app.db.base import Base
 from app.db.database_url import to_async_engine_target
-from app.models import conversation, message  # noqa: F401
+from app.models import conversation, idempotency_key, message  # noqa: F401
 
 target_metadata = Base.metadata
 

@@ -5,8 +5,9 @@ from httpx import AsyncClient
 
 from app.providers.llm_provider import LlmProvider, ProviderMessage
 from app.schemas.chat.send_message_schema import ChatContext
+from tests.conftest import API_PREFIX
 
-MESSAGES = '/api/v1/chat/messages'
+MESSAGES = f'{API_PREFIX}/messages'
 CONTEXTS: list[ChatContext] = []
 
 

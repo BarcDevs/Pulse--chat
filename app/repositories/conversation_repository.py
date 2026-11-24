@@ -1,10 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import select, tuple_, update
+from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.clock import utc_now
 from app.models.conversation import Conversation
+from app.models.message import Message
 from app.pagination.cursor import Cursor
 
 
@@ -47,6 +48,13 @@ class ConversationRepository:
             .values(updated_at=utc_now())
         )
         await self._session.execute(statement)
+
+    async def delete_all_for_user(self, user_id: UUID) -> None:
+        conversation_ids = select(Conversation.id).where(Conversation.user_id == user_id)
+        await self._session.execute(
+            delete(Message).where(Message.conversation_id.in_(conversation_ids)),
+        )
+        await self._session.execute(delete(Conversation).where(Conversation.user_id == user_id))
 
     async def delete(self, conversation: Conversation) -> None:
         await self._session.delete(conversation)

@@ -10,11 +10,12 @@ from app.application import create_application
 from app.config.settings import Settings
 from app.constants.headers import API_KEY_HEADER, USER_ID_HEADER
 from app.db.base import Base
-from app.models import conversation, message  # noqa: F401
+from app.models import conversation, idempotency_key, message  # noqa: F401
 from app.providers.llm_provider import LlmProvider
 from app.schemas.chat.chat_event_schema import ChatEvent
 
 API_KEY = 'test-key-0123456789'
+API_PREFIX = '/api/v1/chat'
 
 
 class FakePublisher:
@@ -43,6 +44,7 @@ def settings() -> Settings:
         chat_internal_api_key=SecretStr(API_KEY),
         database_url='sqlite+aiosqlite:///:memory:',
         redis_url='redis://unused',
+        chat_api_prefix=API_PREFIX,
         llm_provider='echo',
     )
 
