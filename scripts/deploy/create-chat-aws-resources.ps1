@@ -1,22 +1,15 @@
 # One-time setup of the chat service's AWS secrets, parameter and database. Run it yourself in
 # PowerShell with your admin AWS profile (Claude's tools are not allowed to write secrets):
 #
-#   .\scripts\deploy\create-chat-aws-resources.ps1 -ApiPrefix '<prefix>'
+#   .\scripts\deploy\create-chat-aws-resources.ps1
 #
 # It creates:
 #   - Secrets Manager  pulse/app/CHAT_INTERNAL_API_KEY  random key shared with the Node server
 #   - Secrets Manager  pulse/app/CHAT_DATABASE_URL      URL of the chat database (random password)
-#   - Parameter Store  /pulse/chat/api-prefix           the route prefix (same value on the Node
-#                                                       server as CHAT_SERVICE_API_PREFIX)
 #   - the database pulse_chat and the role pulse_chat_app on the shared RDS instance, through SSM on
 #     the app box (create-chat-database.sh)
 # No secret value is printed. Safe to read before running; it stops on the first error. If a secret
 # already exists the script stops there: delete or update that one by hand first.
-param(
-    [Parameter(Mandatory = $true)]
-    [string]$ApiPrefix
-)
-
 $ErrorActionPreference = 'Stop'
 $region = 'eu-central-1'
 $dbHost = 'pulse-db.cpwwgeuy62ph.eu-central-1.rds.amazonaws.com'
@@ -44,10 +37,6 @@ $dbUrl = "postgresql://pulse_chat_app:$dbPassword@${dbHost}:5432/pulse_chat" +
 Invoke-Aws secretsmanager create-secret --region $region --name pulse/app/CHAT_DATABASE_URL `
     --description 'Chat service database URL (own database and role on the shared RDS)' `
     --secret-string $dbUrl --query Name --output text
-
-Write-Host 'Writing the API prefix parameter...'
-Invoke-Aws ssm put-parameter --region $region --name /pulse/chat/api-prefix --type String `
-    --value $ApiPrefix --overwrite
 
 Write-Host 'Creating the database and role on RDS through the app box...'
 $paramsFile = New-TemporaryFile
@@ -77,7 +66,7 @@ for ($i = 0; $i -lt 60; $i++) {
         --instance-id $instanceId --query Status --output text)
     Write-Host "status: $status"
     if ($status -eq 'Success') {
-        Write-Host 'Done. Next: set CHAT_API_PREFIX, CHAT_INTERNAL_API_KEY on the Node side and deploy.'
+        Write-Host 'Done. Next: set CHAT_INTERNAL_API_KEY on the Node side and deploy.'
         exit 0
     }
     if ($status -in 'Failed', 'Cancelled', 'TimedOut') {

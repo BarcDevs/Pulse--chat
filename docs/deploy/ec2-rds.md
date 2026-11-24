@@ -45,9 +45,9 @@ on the box itself.** The app reads them once at startup through the config modul
 | `pulse/app/OPENAI_API_KEY` | production model key (already exists for the server) |
 | `pulse/app/REDIS_PASSWORD` | Redis container password (already exists for the server) |
 
-**Required parameter** (Parameter Store, not a secret): `/pulse/chat/api-prefix`, the URL prefix of the chat routes
-(for example `/api/chat`). The redeploy script reads it; the Node server must use the same value as
-`CHAT_SERVICE_API_PREFIX`.
+**API version:** not stored in AWS. It is set in `scripts/deploy/ec2-redeploy.sh` (`API_VERSION`, overridable
+with `CHAT_API_VERSION`), the way the server's script sets `SERVER_API_VERSION`. The Node server must use the
+same value as `CHAT_SERVICE_API_VERSION`; the chat's version is its own, not derived from the server's.
 
 ## Database connection string
 

@@ -23,6 +23,10 @@ APP_PORT=8080
 NETWORK_ALIAS="chat"
 DB_INSTANCE_ID="pulse-db"
 IMAGE_TAG="${1:?image tag required}"
+# API version of the chat routes (/api/<version>/chat). Set here, the way the server's deploy script
+# sets SERVER_API_VERSION, and overridable from the environment. It is the chat's own version,
+# separate from the server's: never derive one from the other.
+API_VERSION="${CHAT_API_VERSION:-v1}"
 
 secret() {
     aws secretsmanager get-secret-value --region "$REGION" --secret-id "pulse/app/$1" --query SecretString --output text
@@ -151,9 +155,6 @@ CHAT_INTERNAL_API_KEY=$(secret CHAT_INTERNAL_API_KEY)
 CHAT_DATABASE_URL=$(secret CHAT_DATABASE_URL)
 OPENAI_API_KEY=$(secret OPENAI_API_KEY)
 REDIS_PASSWORD=$(secret REDIS_PASSWORD)
-# URL prefix of the chat routes: configuration, not a secret, kept in Parameter Store like
-# /pulse/job-backend. The Node server reads the same value as CHAT_SERVICE_API_PREFIX.
-CHAT_API_PREFIX=$(aws ssm get-parameter --region "$REGION" --name /pulse/chat/api-prefix --query Parameter.Value --output text)
 
 RUN_ARGS=(
     --cap-drop ALL
@@ -163,7 +164,7 @@ RUN_ARGS=(
     -e ENVIRONMENT=production
     -e LLM_PROVIDER=openai
     -e CHAT_INTERNAL_API_KEY="$CHAT_INTERNAL_API_KEY"
-    -e CHAT_API_PREFIX="$CHAT_API_PREFIX"
+    -e CHAT_API_VERSION="$API_VERSION"
     -e DATABASE_URL="$CHAT_DATABASE_URL"
     -e OPENAI_API_KEY="$OPENAI_API_KEY"
     -e REDIS_URL="redis://redis:6379"
@@ -174,7 +175,7 @@ RUN_ARGS=(
 MIGRATE_ARGS=(
     -e DATABASE_URL="$CHAT_DATABASE_URL"
     -e CHAT_INTERNAL_API_KEY="$CHAT_INTERNAL_API_KEY"
-    -e CHAT_API_PREFIX="$CHAT_API_PREFIX"
+    -e CHAT_API_VERSION="$API_VERSION"
     -e REDIS_URL="redis://unused:6379"
 )
 MIGRATE_IMAGE="$ECR/$REPO:migrate-$IMAGE_TAG"
