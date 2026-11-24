@@ -1,0 +1,28 @@
+# Decisions — index
+
+Architecture/technical decisions made during sessions in this repo, grouped by topic so a session
+only opens the file it actually needs — not every dated entry ever written. **This index is the
+session-start read**; topic files below are loaded on demand only.
+
+<!-- One section per topic. Add a new topic heading + table the first time a decision needs one. -->
+
+## AI Provider — [[decisions/ai-provider]]
+Which model the chat service runs, and how it is audited.
+
+| Date | Entry |
+|---|---|
+| 24/11/2026 | Chat uses the check-in model (gpt-6.1-sol in production, Google free in local dev); rerun the model audit once chat works |
+
+## Chat Country — [[decisions/chat-country]]
+Which country's hotline numbers the chat quotes, and who decides it.
+
+| Date | Entry |
+|---|---|
+| 24/11/2026 | Chat service resolves the country from raw `context.location`; none = IL; unknown = GLOBAL set; hotline table needs owner confirmation |
+
+## Dev Workflow — [[decisions/dev-workflow]]
+Auto-recorded decisions.
+
+| Date | Entry |
+|---|---|
+| 24/11/2026 | Every session import comes with git init |
