@@ -24,6 +24,8 @@ def gate(sql: str) -> bool:
         check=False,
         cwd=ROOT,
     )
+    # grep semantics: 0 = destructive, 1 = safe. Anything else is bash failing, not a verdict.
+    assert result.returncode in (0, 1), result.stderr
     return result.returncode == 0
 
 
@@ -73,7 +75,7 @@ def test_alembic_bookkeeping_does_not_trip_the_gate() -> None:
         check=False,
         cwd=ROOT,
     )
-    assert result.returncode != 0
+    assert result.returncode == 1, result.stderr
 
 
 def test_snapshot_name_uses_only_allowed_characters() -> None:
@@ -89,3 +91,9 @@ def test_snapshot_name_uses_only_allowed_characters() -> None:
         cwd=ROOT,
     )
     assert result.stdout == 'pre-migrate-chat-runner-v1-2-x-20261124120000'
+
+
+def test_a_large_migration_is_judged_the_same_every_time() -> None:
+    """Regression: `echo | grep -q` under pipefail passed destructive SQL depending on timing."""
+    sql = 'DROP TABLE a;\n' + 'CREATE TABLE t (id UUID);\n' * 20000
+    assert all(gate(sql) for _ in range(5))

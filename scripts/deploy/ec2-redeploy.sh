@@ -37,15 +37,20 @@ secret() {
 #   - TRUNCATE, DELETE FROM, UPDATE ... SET
 # `--` comments are stripped first.
 is_destructive_sql() {
-    local sql
+    # No `echo | grep -q` pipelines: with `set -o pipefail`, grep -q exits at its first match, the
+    # writer can die of SIGPIPE (141), and the whole test then reads as "no match". That race let a
+    # destructive statement pass depending on timing. Here-strings feed grep without a pipe.
+    local sql drops adds
     sql=$(sed 's/--.*$//' | tr '\n\r' '  ')
-    if echo "$sql" | grep -qiE 'RENAME +(COLUMN|TABLE|VALUE|TO)|ALTER +COLUMN[^;]*(SET +DATA +)?TYPE|ALTER +COLUMN[^;]*SET +NOT +NULL|TRUNCATE|DELETE +FROM|UPDATE +("?[A-Za-z0-9_.]+"?) +SET'; then
+    if grep -qiE 'RENAME +(COLUMN|TABLE|VALUE|TO)|ALTER +COLUMN[^;]*(SET +DATA +)?TYPE|ALTER +COLUMN[^;]*SET +NOT +NULL|TRUNCATE|DELETE +FROM|UPDATE +("?[A-Za-z0-9_.]+"?) +SET' <<<"$sql"; then
         return 0
     fi
-    if echo "$sql" | grep -oiE '(^|[^A-Za-z0-9_"])DROP +[^ ;]+( +[^ ;]+)?' | sed -E 's/^[^Dd]*//' | grep -qivE '^DROP +(INDEX|NOT +NULL|DEFAULT|IDENTITY)'; then
+    drops=$(grep -oiE '(^|[^A-Za-z0-9_"])DROP +[^ ;]+( +[^ ;]+)?' <<<"$sql" | sed -E 's/^[^Dd]*//' || true)
+    if [ -n "$drops" ] && grep -qivE '^DROP +(INDEX|NOT +NULL|DEFAULT|IDENTITY)' <<<"$drops"; then
         return 0
     fi
-    echo "$sql" | grep -oiE 'ADD +COLUMN[^;]*' | grep -iE 'NOT +NULL' | grep -qiv 'DEFAULT'
+    adds=$(grep -oiE 'ADD +COLUMN[^;]*' <<<"$sql" | grep -iE 'NOT +NULL' || true)
+    [ -n "$adds" ] && grep -qiv 'DEFAULT' <<<"$adds"
 }
 
 # Alembic's own bookkeeping statements are not schema changes (the UPDATE would trip the gate).
