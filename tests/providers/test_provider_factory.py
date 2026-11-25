@@ -1,0 +1,65 @@
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from app.config.settings import Settings
+from app.errors.llm_error import LlmError
+from app.providers.echo_provider import EchoProvider
+from app.providers.google_provider import GoogleProvider
+from app.providers.openai_provider import OpenAiProvider
+from app.providers.provider_factory import build_provider, google_api_key
+
+
+def make_settings(**overrides: object) -> Settings:
+    values: dict[str, object] = {
+        'chat_internal_api_key': SecretStr('k' * 16),
+        'database_url': 'sqlite+aiosqlite:///:memory:',
+        'redis_url': 'redis://unused',
+        'chat_api_version': 'test',
+    }
+    return Settings(_env_file=None, **{**values, **overrides})  # type: ignore[arg-type]
+
+
+def test_dev_prefers_the_free_google_key() -> None:
+    settings = make_settings(
+        environment='development',
+        google_free_api_key=SecretStr('free'),
+        google_api_key=SecretStr('paid'),
+    )
+    assert google_api_key(settings) == 'free'
+
+
+def test_production_never_uses_the_free_key() -> None:
+    settings = make_settings(
+        environment='production',
+        google_free_api_key=SecretStr('free'),
+        google_api_key=SecretStr('paid'),
+    )
+    assert google_api_key(settings) == 'paid'
+
+
+def test_dev_falls_back_to_paid_key_when_no_free_key() -> None:
+    assert google_api_key(make_settings(google_api_key=SecretStr('paid'))) == 'paid'
+
+
+async def test_builds_each_provider_with_the_check_in_defaults() -> None:
+    async with httpx.AsyncClient() as client:
+        google = build_provider(make_settings(google_free_api_key=SecretStr('f')), client)
+        openai = build_provider(
+            make_settings(llm_provider='openai', openai_api_key=SecretStr('o')),
+            client,
+        )
+        echo = build_provider(make_settings(llm_provider='echo'), client)
+    assert isinstance(google, GoogleProvider)
+    assert isinstance(openai, OpenAiProvider)
+    assert isinstance(echo, EchoProvider)
+    defaults = make_settings()
+    assert defaults.openai_model == 'gpt-6.1-sol'
+    assert defaults.google_free_model == 'gemini-3.1-flash-lite'
+
+
+@pytest.mark.parametrize('provider', ['openai', 'google'])
+async def test_missing_key_fails_at_startup(provider: str) -> None:
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(LlmError):
+            build_provider(make_settings(llm_provider=provider), client)

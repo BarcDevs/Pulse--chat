@@ -45,6 +45,10 @@ on the box itself.** The app reads them once at startup through the config modul
 | `pulse/app/OPENAI_API_KEY` | production model key (already exists for the server) |
 | `pulse/app/REDIS_PASSWORD` | Redis container password (already exists for the server) |
 
+**API version:** not stored in AWS. It is set in `scripts/deploy/ec2-redeploy.sh` (`API_VERSION`, overridable
+with `CHAT_API_VERSION`), the way the server's script sets `SERVER_API_VERSION`. The Node server must use the
+same value as `CHAT_SERVICE_API_VERSION`; the chat's version is its own, not derived from the server's.
+
 ## Database connection string
 
 RDS enforces SSL. The connection string must request it explicitly:

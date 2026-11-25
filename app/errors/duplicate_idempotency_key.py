@@ -1,0 +1,2 @@
+class DuplicateIdempotencyKeyError(Exception):
+    pass

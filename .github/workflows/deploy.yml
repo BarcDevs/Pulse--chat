@@ -1,0 +1,129 @@
+name: Deploy
+
+# Manual only until the AWS side exists (ECR repo pulse-chat-app, the IAM role below, the secrets in
+# docs/deploy/ec2-rds.md, the chat service in the server's compose stack). Then switch the trigger
+# to workflow_run on CI success for main, like pulse--server. Never add a pull_request_target
+# trigger.
+on:
+  workflow_dispatch: {}
+
+# EC2 mutates fixed-name containers (pulse-chat, pulse-chat-prev): two overlapping deploys race on
+# the same host. Never cancel an in-flight run: the GitHub job stopping does not stop the
+# already-dispatched SSM command.
+concurrency:
+  group: deploy-chat-production
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Build, push, and roll out to EC2
+    runs-on: ubuntu-latest
+    # Waits for the owner's approval click, like pulse--server.
+    environment: aws-production
+
+    env:
+      DEPLOY_SHA: ${{ github.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::110015905368:role/pulse-chat-gh-deploy-role
+          aws-region: eu-central-1
+
+      - name: Log in to ECR
+        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2
+
+      - name: Build and push runner image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: |
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:runner-${{ env.DEPLOY_SHA }}
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:runner-latest
+
+      - name: Build and push migrate image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: |
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:migrate-${{ env.DEPLOY_SHA }}
+            110015905368.dkr.ecr.eu-central-1.amazonaws.com/pulse-chat-app:migrate-latest
+
+      - name: Trigger redeploy on EC2 via SSM
+        id: deploy
+        run: |
+          SHA="${{ env.DEPLOY_SHA }}"
+          # `timeout` hard-caps the remote script below the poll budget (900s) so the two sides
+          # cannot disagree.
+          jq -n --rawfile script scripts/deploy/ec2-redeploy.sh --arg sha "$SHA" \
+            '{commands: [("cat <<'"'"'DEPLOY_SCRIPT_EOF'"'"' > /tmp/redeploy.sh\n" + $script + "\nDEPLOY_SCRIPT_EOF"), ("timeout 780 bash /tmp/redeploy.sh " + $sha)]}' \
+            > /tmp/ssm-params.json
+
+          CMD_ID=$(aws ssm send-command \
+            --targets Key=tag:Name,Values=pulse-server \
+            --document-name AWS-RunShellScript \
+            --parameters file:///tmp/ssm-params.json \
+            --timeout-seconds 900 \
+            --region eu-central-1 \
+            --query "Command.CommandId" --output text)
+          echo "command_id=$CMD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for redeploy to finish
+        run: |
+          INSTANCE_ID=None
+          for i in $(seq 1 12); do
+            INSTANCE_ID=$(aws ssm list-command-invocations \
+              --command-id "${{ steps.deploy.outputs.command_id }}" \
+              --region eu-central-1 \
+              --query "CommandInvocations[0].InstanceId" --output text)
+            [ "$INSTANCE_ID" != "None" ] && break
+            sleep 5
+          done
+          if [ "$INSTANCE_ID" = "None" ]; then
+            echo "No instance matched the pulse-server tag."
+            exit 1
+          fi
+          for i in $(seq 1 90); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "${{ steps.deploy.outputs.command_id }}" \
+              --instance-id "$INSTANCE_ID" \
+              --region eu-central-1 \
+              --query "Status" --output text 2>/dev/null || echo "Pending")
+            echo "status: $STATUS"
+            if [ "$STATUS" = "Success" ]; then exit 0; fi
+            if [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ] || [ "$STATUS" = "TimedOut" ]; then
+              echo "--- stdout ---"
+              aws ssm get-command-invocation \
+                --command-id "${{ steps.deploy.outputs.command_id }}" \
+                --instance-id "$INSTANCE_ID" \
+                --region eu-central-1 \
+                --query "StandardOutputContent" --output text
+              echo "--- stderr ---"
+              aws ssm get-command-invocation \
+                --command-id "${{ steps.deploy.outputs.command_id }}" \
+                --instance-id "$INSTANCE_ID" \
+                --region eu-central-1 \
+                --query "StandardErrorContent" --output text
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for deploy command."
+          exit 1
+
+      # No public URL to curl: the chat service is private. The redeploy script gates the swap on a
+      # health check that queries the database, and rolls back on failure.
