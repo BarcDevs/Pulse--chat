@@ -113,6 +113,20 @@
           },
           "status": {
             "$ref": "#/components/schemas/MessageStatus"
+          },
+          "suggestions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestions"
           }
         },
         "required": [

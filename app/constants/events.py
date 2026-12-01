@@ -20,3 +20,4 @@ class BlockReason(StrEnum):
 TEXT_KEY = 'text'
 CODE_KEY = 'code'
 REASON_KEY = 'reason'
+SUGGESTIONS_KEY = 'suggestions'
