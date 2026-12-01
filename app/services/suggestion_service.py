@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 
 import structlog
 
@@ -7,6 +8,7 @@ from app.constants.chat import Locale
 from app.constants.suggestions import (
     MAX_SUGGESTION_LENGTH,
     MAX_SUGGESTIONS,
+    MILLISECONDS_PER_SECOND,
     SUGGESTION_INPUT,
     SUGGESTION_LANGUAGES,
     SUGGESTION_PROMPT,
@@ -32,16 +34,33 @@ class SuggestionService:
             language=SUGGESTION_LANGUAGES[locale],
             length=MAX_SUGGESTION_LENGTH,
         )
+        started = time.perf_counter()
         try:
             async with asyncio.timeout(SUGGESTION_TIMEOUT_SECONDS):
                 answer = await self._provider.complete(
                     prompt,
                     SUGGESTION_INPUT.format(user=user_text, reply=reply_text),
                 )
+        except TimeoutError:
+            self._log_done(started, locale, 0, 'timeout')
+            return []
         except Exception:
             logger.warning('suggestions_failed')
+            self._log_done(started, locale, 0, 'error')
             return []
-        return self._clean(answer)
+        suggestions = self._clean(answer)
+        self._log_done(started, locale, len(suggestions), 'ok' if suggestions else 'empty')
+        return suggestions
+
+    def _log_done(self, started: float, locale: Locale, count: int, outcome: str) -> None:
+        duration_ms = round((time.perf_counter() - started) * MILLISECONDS_PER_SECOND)
+        logger.info(
+            'suggestions_done',
+            duration_ms=duration_ms,
+            count=count,
+            outcome=outcome,
+            locale=locale,
+        )
 
     def _clean(self, answer: str) -> list[str]:
         start, end = answer.find('['), answer.rfind(']')

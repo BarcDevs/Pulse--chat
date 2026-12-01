@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import AsyncIterator, Sequence
 
 import pytest
+import structlog.testing
 
 from app.constants.chat import Locale
 from app.constants.events import BlockReason
@@ -80,3 +81,29 @@ async def test_prompt_names_the_reply_language(locale: Locale) -> None:
     completer = Completer('[]')
     await SuggestionService(completer, BlockWord()).suggest('hi', 'hello', locale)
     assert SUGGESTION_LANGUAGES[locale] in completer.prompts[0]
+
+
+@pytest.mark.parametrize(
+    ('answer', 'count', 'outcome'),
+    [('["a", "b"]', 2, 'ok'), ('[]', 0, 'empty'), (RuntimeError('down'), 0, 'error')],
+)
+async def test_logs_duration_count_and_outcome(
+    answer: str | Exception,
+    count: int,
+    outcome: str,
+) -> None:
+    with structlog.testing.capture_logs() as logs:
+        await suggest(answer)
+    done = [entry for entry in logs if entry['event'] == 'suggestions_done'][0]
+    assert (done['count'], done['outcome'], done['locale']) == (count, outcome, Locale.EN)
+    assert done['duration_ms'] >= 0
+    assert done['log_level'] == 'info'
+
+
+async def test_logs_a_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(suggestion_service, 'SUGGESTION_TIMEOUT_SECONDS', 0.05)
+    service = SuggestionService(Completer('["late"]', slow=True), BlockWord())
+    with structlog.testing.capture_logs() as logs:
+        await service.suggest('hi', 'hello', Locale.EN)
+    done = [entry for entry in logs if entry['event'] == 'suggestions_done'][0]
+    assert (done['count'], done['outcome']) == (0, 'timeout')
