@@ -11,4 +11,4 @@ class ChatEvent(BaseModel):
     message_id: UUID
     request_id: str
     seq: int
-    data: dict[str, str]
+    data: dict[str, str | list[str]]

@@ -55,7 +55,14 @@ class MessageRepository:
         )
         return list(reversed(list(await self._session.scalars(query))))
 
-    async def finish(self, message: Message, content: str, status: MessageStatus) -> None:
+    async def finish(
+        self,
+        message: Message,
+        content: str,
+        status: MessageStatus,
+        suggestions: list[str] | None = None,
+    ) -> None:
         message.content = content
         message.status = status
+        message.suggestions = suggestions or None
         await self._session.flush()

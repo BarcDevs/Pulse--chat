@@ -98,8 +98,9 @@ Response `202`:
 `200 { "items": [{ "id", "title", "updated_at" }], "next_cursor": "string | null" }`
 
 ### `GET /api/<version>/chat/conversations/{conversation_id}/messages?cursor=&limit=`
-`200 { "items": [{ "id", "role": "user|assistant", "content", "status", "created_at" }], "next_cursor": "string | null" }`
+`200 { "items": [{ "id", "role": "user|assistant", "content", "status", "created_at", "suggestions" }], "next_cursor": "string | null" }`
 `status`: `complete | streaming | failed | blocked`.
+`suggestions`: optional list of up to 3 short quick-reply strings in the reply language; only on assistant messages that are `complete`, otherwise `null`.
 
 ### `DELETE /api/<version>/chat/conversations/{conversation_id}`
 `204`. Hard-deletes the conversation and its messages (the user's right to delete).
@@ -128,7 +129,7 @@ Response `202`:
 }
 ```
 - `message.delta`: `data.text` is a chunk; `seq` increases by 1 per chunk so Node can order/dedupe.
-- `message.complete`: `data.text` is the full reply. This is also what is stored.
+- `message.complete`: `data.text` is the full reply. This is also what is stored. `data.suggestions` is optional: up to 3 short quick-reply strings in the reply language (at most 60 characters each), present only when there are some. They come from a second, short model call made after the reply, so `message.complete` arrives a little later (at most 8 seconds more; if the call fails or times out the event is sent without `suggestions`). Every suggestion goes through the same reply guardrail as the text; one that fails it is dropped. They are stored with the message and returned by the messages endpoint.
 - `message.failed`: `data.code` is an error code below.
 - `message.blocked`: guardrails refused the reply; `data.reason` is `off_topic | medical_advice`, `data.text` is the safe replacement text to show.
 - **No key prefix.** The Python Redis client adds none: the channel name is exactly `chat:user:{user_id}`. Node uses a separate subscriber connection without `keyPrefix`, so both sides use the same literal channel name.

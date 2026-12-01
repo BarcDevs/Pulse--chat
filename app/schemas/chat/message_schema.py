@@ -13,4 +13,5 @@ class MessageOut(BaseModel):
     role: MessageRole
     content: str
     status: MessageStatus
+    suggestions: list[str] | None = None
     created_at: datetime

@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from itertools import count
 from uuid import UUID, uuid4
 
@@ -8,6 +8,7 @@ from app.constants.chat import HISTORY_WINDOW, MessageRole, MessageStatus
 from app.constants.events import (
     CODE_KEY,
     REASON_KEY,
+    SUGGESTIONS_KEY,
     TEXT_KEY,
     BlockReason,
     EventType,
@@ -22,6 +23,7 @@ from app.schemas.chat.chat_event_schema import ChatEvent
 from app.schemas.chat.send_message_schema import ChatContext
 from app.services.chat_service import ReplyJob
 from app.services.country_resolver import CountryResolver
+from app.services.suggestion_service import SuggestionService
 
 logger = structlog.get_logger()
 
@@ -39,6 +41,7 @@ class ReplyService:
         self._publisher = publisher
         self._guardrail = guardrail
         self._country_resolver = CountryResolver(provider)
+        self._suggestions = SuggestionService(provider, guardrail)
 
     async def generate(self, job: ReplyJob) -> None:
         message_id = uuid4()
@@ -55,8 +58,16 @@ class ReplyService:
                 await self._block(job, message_id, sequence, blocked)
                 return
             text = ''.join(parts)
-            await self._finish(message_id, text, MessageStatus.COMPLETE)
-            await self._publish(job, message_id, sequence, EventType.COMPLETE, {TEXT_KEY: text})
+            suggestions = await self._suggestions.suggest(
+                self._last_user_text(history),
+                text,
+                job.context.locale,
+            )
+            await self._finish(message_id, text, MessageStatus.COMPLETE, suggestions)
+            data: dict[str, str | list[str]] = {TEXT_KEY: text}
+            if suggestions:
+                data[SUGGESTIONS_KEY] = suggestions
+            await self._publish(job, message_id, sequence, EventType.COMPLETE, data)
         except Exception:
             logger.exception('reply_failed', conversation_id=str(job.conversation_id))
             await self._fail(job, message_id, sequence, ''.join(parts))
@@ -97,12 +108,18 @@ class ReplyService:
             await store.commit()
             return reply.id, history
 
-    async def _finish(self, message_id: UUID, text: str, status: MessageStatus) -> None:
+    async def _finish(
+        self,
+        message_id: UUID,
+        text: str,
+        status: MessageStatus,
+        suggestions: list[str] | None = None,
+    ) -> None:
         async with self._open_store() as store:
             message = await store.messages.get(message_id)
             if message is None:
                 return
-            await store.messages.finish(message, text, status)
+            await store.messages.finish(message, text, status, suggestions)
             await store.conversations.touch(message.conversation_id)
             await store.commit()
 
@@ -138,7 +155,7 @@ class ReplyService:
         message_id: UUID,
         sequence: Iterator[int],
         event_type: EventType,
-        data: dict[str, str],
+        data: Mapping[str, str | list[str]],
     ) -> None:
         event = ChatEvent(
             type=event_type,
