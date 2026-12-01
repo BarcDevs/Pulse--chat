@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     google_free_model: str = 'gemini-3.1-flash-lite'
     llm_max_output_tokens: int = 1000
     llm_temperature: float = 0.7
-    llm_timeout_seconds: float = 15.0
+    llm_timeout_seconds: float = 60.0
 
     rate_limit_messages: int = DEFAULT_RATE_LIMIT_MESSAGES
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS

@@ -44,7 +44,7 @@ The browser never talks to Python. Python is never public: private network only.
 | `LLM_PROVIDER` | `openai` in production (same model as the check-in AI, `gpt-6.1-sol`); `google` for local dev (free tier, `gemini-3.1-flash-lite`); `echo` for no model at all |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | production provider key and model (default `gpt-6.1-sol`) |
 | `GOOGLE_FREE_API_KEY`, `GOOGLE_API_KEY` | Google keys. Outside production the free key is preferred; production never uses it |
-| `LLM_MAX_OUTPUT_TOKENS`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_SECONDS` | default 1000, 0.7, 15 (the server's AI generation values; the temperature applies to Google only) |
+| `LLM_MAX_OUTPUT_TOKENS`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_SECONDS` | default 1000, 0.7, 60 (output tokens and temperature are the server's AI generation values; the temperature applies to Google only; the timeout is the longest silence httpx waits for the model, and is longer than the server's 15 because the first token of `gpt-6.1-sol` timed out at 15 on 2026-12-01) |
 | `LOG_LEVEL` | default `INFO` |
 
 Node side: `CHAT_SERVICE_URL`, `CHAT_INTERNAL_API_KEY`.
