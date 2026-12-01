@@ -3,6 +3,7 @@ from app.constants.chat import Locale
 MAX_SUGGESTIONS = 3
 MAX_SUGGESTION_LENGTH = 60
 SUGGESTION_TIMEOUT_SECONDS = 8.0
+MILLISECONDS_PER_SECOND = 1000
 
 SUGGESTION_LANGUAGES = {Locale.HE: 'Hebrew', Locale.EN: 'English'}
 
