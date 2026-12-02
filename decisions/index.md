@@ -12,6 +12,7 @@ Which model the chat service runs, and how it is audited.
 | Date | Entry |
 |---|---|
 | 24/11/2026 | Chat uses the check-in model (gpt-6.1-sol in production, Google free in local dev); rerun the model audit once chat works |
+| 02/12/2026 | Chat fallback deployed before the client shows the note |
 
 ## Chat Country — [[decisions/chat-country]]
 Which country's hotline numbers the chat quotes, and who decides it.
