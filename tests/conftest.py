@@ -38,6 +38,11 @@ def provider() -> LlmProvider | None:
 
 
 @pytest.fixture
+def fallback() -> LlmProvider | None:
+    return None
+
+
+@pytest.fixture
 def settings() -> Settings:
     return Settings(
         _env_file=None,
@@ -47,6 +52,7 @@ def settings() -> Settings:
         redis_url='redis://unused',
         chat_api_version=API_VERSION,
         llm_provider='echo',
+        llm_first_token_timeout_seconds=0.05,
     )
 
 
@@ -55,8 +61,14 @@ async def app(
     settings: Settings,
     publisher: FakePublisher,
     provider: LlmProvider | None,
+    fallback: LlmProvider | None,
 ) -> AsyncIterator[FastAPI]:
-    application = create_application(settings, publisher=publisher, provider=provider)
+    application = create_application(
+        settings,
+        publisher=publisher,
+        provider=provider,
+        fallback=fallback,
+    )
     async with application.router.lifespan_context(application):
         async with application.state.engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)

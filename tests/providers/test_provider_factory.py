@@ -7,7 +7,11 @@ from app.errors.llm_error import LlmError
 from app.providers.echo_provider import EchoProvider
 from app.providers.google_provider import GoogleProvider
 from app.providers.openai_provider import OpenAiProvider
-from app.providers.provider_factory import build_provider, google_api_key
+from app.providers.provider_factory import (
+    build_fallback_provider,
+    build_provider,
+    google_api_key,
+)
 
 
 def make_settings(**overrides: object) -> Settings:
@@ -63,3 +67,32 @@ async def test_missing_key_fails_at_startup(provider: str) -> None:
     async with httpx.AsyncClient() as client:
         with pytest.raises(LlmError):
             build_provider(make_settings(llm_provider=provider), client)
+
+
+async def test_no_fallback_by_default() -> None:
+    async with httpx.AsyncClient() as client:
+        assert build_fallback_provider(make_settings(), client) is None
+
+
+async def test_fallback_uses_the_paid_google_key_in_production() -> None:
+    settings = make_settings(
+        environment='production',
+        llm_fallback_provider='google',
+        google_free_api_key=SecretStr('free'),
+        google_api_key=SecretStr('paid'),
+    )
+    async with httpx.AsyncClient() as client:
+        provider = build_fallback_provider(settings, client)
+    assert isinstance(provider, GoogleProvider)
+    assert provider._api_key == 'paid'  # noqa: SLF001
+
+
+async def test_production_fallback_refuses_to_start_with_only_the_free_key() -> None:
+    settings = make_settings(
+        environment='production',
+        llm_fallback_provider='google',
+        google_free_api_key=SecretStr('free'),
+    )
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(LlmError):
+            build_fallback_provider(settings, client)

@@ -84,6 +84,7 @@ on the box itself.** The app reads them once at startup through the config modul
 | `pulse/app/CHAT_INTERNAL_API_KEY` | shared key with the Node server (same value on both sides) |
 | `pulse/app/CHAT_DATABASE_URL` | the chat service's own database URL (`sslmode=verify-full` with the RDS bundle) |
 | `pulse/app/OPENAI_API_KEY` | production model key (already exists for the server) |
+| `pulse/app/GOOGLE_AI_API_KEY` | the regular Google key, passed to the container as `GOOGLE_API_KEY` for the fallback model (already exists for the server; never the free key) |
 | `pulse/app/REDIS_PASSWORD` | Redis container password (already exists for the server) |
 
 **API version:** not stored in AWS. It is set in `scripts/deploy/ec2-redeploy.sh` (`API_VERSION`, overridable
