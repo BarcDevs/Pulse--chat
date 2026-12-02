@@ -23,9 +23,50 @@ same rule: private network only, credentials in Secrets Manager.
 | EC2 security group | SSH restricted to operator IP only; app port open only to the client/front-door |
 | RDS security group | DB port restricted to the EC2 security group only, no public CIDR |
 | IAM role (EC2) | Scoped `secretsmanager:GetSecretValue` on exactly the app's secrets, `AmazonSSMManagedInstanceCore` for SSM Run Command, ECR pull scoped to this app's repo only |
-| IAM role (CI) | Assumable only via OIDC from the exact `repo:<org>/<repo>:ref:refs/heads/main` - **no static AWS keys stored in CI** |
+| IAM role (CI) | `pulse-chat-gh-deploy-role`, assumable only via OIDC from the `aws-production` environment of this repo (exact subject below) - **no static AWS keys stored in CI** |
 | CloudTrail | Multi-region, log file validation on |
 | ECR | Image scanning on push, encryption on |
+
+## CI role trust policy (GitHub OIDC)
+
+`.github/workflows/deploy.yml` assumes `pulse-chat-gh-deploy-role` (account `110015905368`, region
+`eu-central-1`). The job runs in the `aws-production` environment, so GitHub puts the environment
+into the token subject, not the branch. A `ref:refs/heads/main` subject never matches.
+
+This repo uses GitHub's immutable subject format, with the numeric owner and repo ids:
+`repo:BarcDevs@94045477/Pulse--chat@1470242207:environment:aws-production`. The plain
+`repo:BarcDevs/Pulse--chat:...` form does not match, so a trust policy written from the name alone
+fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::110015905368:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:BarcDevs@94045477/Pulse--chat@1470242207:environment:aws-production"
+        }
+      }
+    }
+  ]
+}
+```
+
+Recreating the role or renaming or transferring the repo changes the ids: read the subject from the
+failing run's token (or the repo's OIDC settings) and update the policy.
+
+The `aws-production` environment has a deployment branch policy that allows only `main`, so only a
+run on `main` gets the environment and can assume the role. It has no required reviewers: anyone who
+can dispatch the workflow on `main` deploys without a second approval.
 
 ## Secrets (AWS Secrets Manager)
 
