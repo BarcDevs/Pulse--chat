@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -22,6 +23,7 @@ from app.ratelimit.rate_limiter_factory import build_rate_limiter
 from app.routes import chat_route, health_route
 from app.services.chat_service import ChatService
 from app.services.reply_service import ReplyService
+from app.services.stale_reply_reaper import StaleReplyReaper
 
 
 def create_application(
@@ -60,7 +62,10 @@ def create_application(
             event_publisher,
             guardrail or KeywordGuardrail(),
         )
+        reaper = asyncio.create_task(StaleReplyReaper(open_store).run())
         yield
+        reaper.cancel()
+        await asyncio.gather(reaper, return_exceptions=True)
         await llm_client.aclose()
         if redis_client is not None:
             await redis_client.aclose()

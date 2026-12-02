@@ -99,7 +99,7 @@ Response `202`:
 
 ### `GET /api/<version>/chat/conversations/{conversation_id}/messages?cursor=&limit=`
 `200 { "items": [{ "id", "role": "user|assistant", "content", "status", "created_at", "suggestions" }], "next_cursor": "string | null" }`
-`status`: `complete | streaming | failed | blocked`.
+`status`: `complete | streaming | failed | blocked`. A `streaming` reply older than 3 minutes (its process died mid-reply: deploy, crash, OOM) is marked `failed` by a sweep that runs every minute. No `message.failed` event is published for it, so a client that polls the messages endpoint sees the status change.
 `suggestions`: optional list of up to 3 short quick-reply strings in the reply language; only on assistant messages that are `complete`, otherwise `null`.
 
 ### `DELETE /api/<version>/chat/conversations/{conversation_id}`

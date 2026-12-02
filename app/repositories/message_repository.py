@@ -1,6 +1,8 @@
+from datetime import datetime
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import CursorResult, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants.chat import MessageRole, MessageStatus
@@ -54,6 +56,15 @@ class MessageRepository:
             .limit(limit)
         )
         return list(reversed(list(await self._session.scalars(query))))
+
+    async def fail_streaming_before(self, cutoff: datetime) -> int:
+        result = await self._session.execute(
+            update(Message)
+            .where(Message.status == MessageStatus.STREAMING, Message.created_at < cutoff)
+            .values(status=MessageStatus.FAILED),
+        )
+        await self._session.flush()
+        return cast(CursorResult[Any], result).rowcount
 
     async def finish(
         self,
