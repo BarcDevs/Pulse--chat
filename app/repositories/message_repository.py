@@ -72,8 +72,10 @@ class MessageRepository:
         content: str,
         status: MessageStatus,
         suggestions: list[str] | None = None,
+        fallback_used: bool = False,
     ) -> None:
         message.content = content
         message.status = status
         message.suggestions = suggestions or None
+        message.fallback_used = fallback_used
         await self._session.flush()

@@ -45,6 +45,7 @@ The browser never talks to Python. Python is never public: private network only.
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | production provider key and model (default `gpt-6.1-sol`) |
 | `GOOGLE_FREE_API_KEY`, `GOOGLE_API_KEY` | Google keys. Outside production the free key is preferred; production never uses it |
 | `LLM_MAX_OUTPUT_TOKENS`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_SECONDS` | default 1000, 0.7, 60 (output tokens and temperature are the server's AI generation values; the temperature applies to Google only; the timeout is the longest silence httpx waits for the model, and is longer than the server's 15 because the first token of `gpt-6.1-sol` timed out at 15 on 2026-12-01) |
+| `LLM_FALLBACK_PROVIDER`, `LLM_FIRST_TOKEN_TIMEOUT_SECONDS` | `google` in production (fallback model `gemini-3.1-flash-lite` with the regular `GOOGLE_API_KEY`, never the free key: the service refuses to start in production without it); empty means no fallback (the default). The first-token timeout (default 20) is how long the main model has to start answering before the reply moves to the fallback; it applies only when a fallback is configured |
 | `LOG_LEVEL` | default `INFO` |
 
 Node side: `CHAT_SERVICE_URL`, `CHAT_INTERNAL_API_KEY`.
@@ -98,9 +99,10 @@ Response `202`:
 `200 { "items": [{ "id", "title", "updated_at" }], "next_cursor": "string | null" }`
 
 ### `GET /api/<version>/chat/conversations/{conversation_id}/messages?cursor=&limit=`
-`200 { "items": [{ "id", "role": "user|assistant", "content", "status", "created_at", "suggestions" }], "next_cursor": "string | null" }`
+`200 { "items": [{ "id", "role": "user|assistant", "content", "status", "created_at", "suggestions", "fallback_used" }], "next_cursor": "string | null" }`
 `status`: `complete | streaming | failed | blocked`. A `streaming` reply older than 3 minutes (its process died mid-reply: deploy, crash, OOM) is marked `failed` by a sweep that runs every minute. No `message.failed` event is published for it, so a client that polls the messages endpoint sees the status change.
 `suggestions`: optional list of up to 3 short quick-reply strings in the reply language; only on assistant messages that are `complete`, otherwise `null`.
+`fallback_used`: boolean, always present, `false` unless the main model failed and the fallback model wrote this reply (see "Fallback model" below). The client shows a note under such a reply.
 
 ### `DELETE /api/<version>/chat/conversations/{conversation_id}`
 `204`. Hard-deletes the conversation and its messages (the user's right to delete).
@@ -130,10 +132,23 @@ Response `202`:
 ```
 - `message.delta`: `data.text` is a chunk; `seq` increases by 1 per chunk so Node can order/dedupe.
 - `message.complete`: `data.text` is the full reply. This is also what is stored. `data.suggestions` is optional: up to 3 short quick-reply strings in the reply language (at most 60 characters each), present only when there are some. They come from a second, short model call made after the reply, so `message.complete` arrives a little later (at most 8 seconds more; if the call fails or times out the event is sent without `suggestions`). Every suggestion goes through the same reply guardrail as the text; one that fails it is dropped. They are stored with the message and returned by the messages endpoint.
+- `message.complete` also carries `data.fallback_used` (boolean, always present). When it is `true` the fallback model wrote the reply, and `data.text` is the whole reply from the fallback: if `message.delta` chunks of the main model were already sent before it failed, the client **replaces** the text it showed with `data.text`. The flag is only on `message.complete` and the messages endpoint, not on deltas.
 - `message.failed`: `data.code` is an error code below.
 - `message.blocked`: guardrails refused the reply; `data.reason` is `off_topic | medical_advice`, `data.text` is the safe replacement text to show.
 - **No key prefix.** The Python Redis client adds none: the channel name is exactly `chat:user:{user_id}`. Node uses a separate subscriber connection without `keyPrefix`, so both sides use the same literal channel name.
 - Pub/Sub is at-most-once. A client that missed events reads the final state with the messages endpoint.
+
+## Fallback model
+
+Decided by Bar, 2026-12-02. When `LLM_FALLBACK_PROVIDER` is set, a reply the main model cannot finish is written by the fallback model (`gemini-3.1-flash-lite`) and flagged `fallback_used: true`.
+
+- **What counts as a failure of the main model:** an HTTP error (including 429 and 5xx), a connection error, a timeout, an empty reply, a reply cut off at the token limit, or no first token within `LLM_FIRST_TOKEN_TIMEOUT_SECONDS` (default 20).
+- **Not a failure:** a guardrail block. A blocked reply stays `message.blocked` and is never retried on the fallback.
+- **Failure before any text was sent:** the fallback answers, nothing else changes.
+- **Failure after some `message.delta` chunks were sent:** the reply restarts on the fallback from the beginning; `seq` keeps increasing, and the final `message.complete.text` is the fallback's whole reply (the client replaces what it showed).
+- If the fallback fails too, the reply ends as `message.failed` with `llm_error`, as without a fallback.
+- The quick-reply `suggestions` call uses the model that wrote the reply.
+- **What Node forwards:** `fallback_used` from the messages endpoint and from `message.complete.data`, so the client can show a note under the reply that the main model failed and a weaker one answered.
 
 ## Errors
 

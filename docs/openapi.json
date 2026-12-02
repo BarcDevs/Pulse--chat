@@ -103,6 +103,11 @@
             "title": "Created At",
             "type": "string"
           },
+          "fallback_used": {
+            "default": false,
+            "title": "Fallback Used",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",

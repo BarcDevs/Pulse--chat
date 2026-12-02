@@ -53,7 +53,7 @@ async def test_blocked_user_request_skips_the_provider(
     events = [event for _, event in publisher.events]
     assert [event.type for event in events] == ['message.blocked']
     assert events[0].data['reason'] == 'medical_advice'
-    assert 'medical advice' in events[0].data['text']
+    assert 'medical advice' in str(events[0].data['text'])
     stored = (await messages_of(client, auth_headers, accepted['conversation_id']))[-1]
     assert stored['status'] == 'blocked'
     assert stored['content'] == events[0].data['text']

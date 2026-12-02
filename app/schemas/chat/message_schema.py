@@ -14,4 +14,5 @@ class MessageOut(BaseModel):
     content: str
     status: MessageStatus
     suggestions: list[str] | None = None
+    fallback_used: bool = False
     created_at: datetime

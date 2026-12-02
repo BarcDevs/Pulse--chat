@@ -18,6 +18,25 @@ def google_api_key(settings: Settings) -> str:
     return paid_key.get_secret_value() if paid_key else ''
 
 
+def build_fallback_provider(settings: Settings, client: httpx.AsyncClient) -> LlmProvider | None:
+    if not settings.llm_fallback_provider:
+        return None
+    paid_key = settings.google_api_key.get_secret_value() if settings.google_api_key else ''
+    if settings.environment == 'production' and not paid_key:
+        # The free key must never run in production, so the fallback needs the regular one.
+        raise LlmError('GOOGLE_API_KEY is not configured for the fallback model')
+    api_key = google_api_key(settings)
+    if not api_key:
+        raise LlmError('GOOGLE_FREE_API_KEY or GOOGLE_API_KEY is not configured')
+    return GoogleProvider(
+        client,
+        api_key,
+        settings.google_free_model,
+        settings.llm_max_output_tokens,
+        settings.llm_temperature,
+    )
+
+
 def build_provider(settings: Settings, client: httpx.AsyncClient) -> LlmProvider:
     if settings.llm_provider == 'echo':
         return EchoProvider()

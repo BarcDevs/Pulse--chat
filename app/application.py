@@ -15,7 +15,7 @@ from app.guardrails.guardrail import Guardrail
 from app.guardrails.keyword_guardrail import KeywordGuardrail
 from app.middlewares.request_id import attach_request_id
 from app.providers.llm_provider import LlmProvider
-from app.providers.provider_factory import build_provider
+from app.providers.provider_factory import build_fallback_provider, build_provider
 from app.publishers.event_publisher import EventPublisher
 from app.publishers.redis_event_publisher import RedisEventPublisher
 from app.ratelimit.rate_limiter import RateLimiter
@@ -30,6 +30,7 @@ def create_application(
     settings: Settings,
     publisher: EventPublisher | None = None,
     provider: LlmProvider | None = None,
+    fallback: LlmProvider | None = None,
     guardrail: Guardrail | None = None,
     rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
@@ -61,6 +62,8 @@ def create_application(
             provider or build_provider(settings, llm_client),
             event_publisher,
             guardrail or KeywordGuardrail(),
+            fallback or build_fallback_provider(settings, llm_client),
+            settings.llm_first_token_timeout_seconds,
         )
         reaper = asyncio.create_task(StaleReplyReaper(open_store).run())
         yield

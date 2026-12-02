@@ -11,6 +11,7 @@ from app.constants.rate_limit import (
 )
 
 LlmProviderName = Literal['openai', 'google', 'echo']
+LlmFallbackName = Literal['', 'google']
 
 # An empty or short shared key would let any caller in, so the service refuses to start with one.
 MIN_INTERNAL_KEY_LENGTH = 16
@@ -47,6 +48,10 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 1000
     llm_temperature: float = 0.7
     llm_timeout_seconds: float = 60.0
+    # Empty means no fallback. In production it is 'google': gemini-3.1-flash-lite with the regular
+    # key, like the server's fallbackOrder. The first-token timeout only applies with a fallback.
+    llm_fallback_provider: LlmFallbackName = ''
+    llm_first_token_timeout_seconds: float = 20.0
 
     rate_limit_messages: int = DEFAULT_RATE_LIMIT_MESSAGES
     rate_limit_window_seconds: int = DEFAULT_RATE_LIMIT_WINDOW_SECONDS

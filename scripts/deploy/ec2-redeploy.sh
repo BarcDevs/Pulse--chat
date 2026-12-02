@@ -154,6 +154,8 @@ docker pull "$ECR/$REPO:migrate-$IMAGE_TAG"
 CHAT_INTERNAL_API_KEY=$(secret CHAT_INTERNAL_API_KEY)
 CHAT_DATABASE_URL=$(secret CHAT_DATABASE_URL)
 OPENAI_API_KEY=$(secret OPENAI_API_KEY)
+# The fallback model's key: the regular Google key the server already uses, never the free one.
+GOOGLE_API_KEY=$(secret GOOGLE_AI_API_KEY)
 REDIS_PASSWORD=$(secret REDIS_PASSWORD)
 
 RUN_ARGS=(
@@ -167,6 +169,8 @@ RUN_ARGS=(
     -e CHAT_API_VERSION="$API_VERSION"
     -e DATABASE_URL="$CHAT_DATABASE_URL"
     -e OPENAI_API_KEY="$OPENAI_API_KEY"
+    -e LLM_FALLBACK_PROVIDER=google
+    -e GOOGLE_API_KEY="$GOOGLE_API_KEY"
     -e REDIS_URL="redis://redis:6379"
     -e REDIS_PASSWORD="$REDIS_PASSWORD"
 )
