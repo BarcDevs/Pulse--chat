@@ -3,9 +3,11 @@ from pydantic import ValidationError
 
 from app.constants.chat import Locale
 from app.constants.crisis_resources import GLOBAL_CRISIS_RESOURCES
-from app.constants.prompt import FIRST_NAME_INTRO, SYSTEM_PROMPT
+from app.constants.profile import MAX_BIO_LENGTH, MAX_PROFILE_ITEMS
+from app.constants.prompt import PROFILE_INTRO, SYSTEM_PROMPT
 from app.providers.prompt_builder import build_system_prompt
-from app.schemas.chat.send_message_schema import ChatContext, ChatProfile
+from app.schemas.chat.chat_profile_schema import ChatProfile
+from app.schemas.chat.send_message_schema import ChatContext
 
 
 def test_stable_prefix_comes_first_for_every_locale_and_context() -> None:
@@ -33,10 +35,18 @@ def test_hebrew_address_rule_only_for_hebrew() -> None:
     assert rule not in build_system_prompt(ChatContext(locale=Locale.EN))
 
 
-def test_first_name_is_included_only_when_present() -> None:
-    named = ChatContext(profile=ChatProfile(first_name='Noa'))
-    assert f'{FIRST_NAME_INTRO}Noa' in build_system_prompt(named)
-    assert FIRST_NAME_INTRO not in build_system_prompt(ChatContext(profile=ChatProfile()))
+def test_profile_includes_only_known_values() -> None:
+    profile = ChatProfile(first_name='Noa', age=34, health_interests=[])
+    prompt = build_system_prompt(ChatContext(profile=profile))
+    assert f'{PROFILE_INTRO}{{"first_name": "Noa", "age": 34}}' in prompt
+    assert PROFILE_INTRO not in build_system_prompt(ChatContext(profile=ChatProfile()))
+
+
+def test_long_profile_values_are_cut_not_rejected() -> None:
+    profile = ChatProfile(bio='a' * (MAX_BIO_LENGTH + 1), health_interests=['x'] * 99)
+    assert profile.bio is not None and len(profile.bio) == MAX_BIO_LENGTH
+    assert profile.health_interests is not None
+    assert len(profile.health_interests) == MAX_PROFILE_ITEMS
 
 
 def test_checkin_summary_is_included_only_when_present() -> None:
