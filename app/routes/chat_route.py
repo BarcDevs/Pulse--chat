@@ -9,7 +9,7 @@ from app.constants.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT
 from app.dependencies.auth import get_user_id, require_internal_key
 from app.dependencies.rate_limit import enforce_message_rate_limit
 from app.dependencies.services import get_chat_service, get_reply_service
-from app.schemas.chat.conversation_schema import ConversationOut
+from app.schemas.chat.conversation_schema import ConversationOut, RenameConversationRequest
 from app.schemas.chat.message_schema import MessageOut
 from app.schemas.chat.page_schema import Page
 from app.schemas.chat.send_message_schema import SendMessageRequest, SendMessageResponse
@@ -70,6 +70,16 @@ async def list_messages(
     cursor: PageCursor = None,
 ) -> Page[MessageOut]:
     return await chat.list_messages(user_id, conversation_id, limit, cursor)
+
+
+@router.patch('/conversations/{conversation_id}')
+async def rename_conversation(
+    conversation_id: UUID,
+    body: RenameConversationRequest,
+    user_id: UserId,
+    chat: Chat,
+) -> ConversationOut:
+    return await chat.rename_conversation(user_id, conversation_id, body.title)
 
 
 @router.delete('/conversations', status_code=HTTPStatus.NO_CONTENT)

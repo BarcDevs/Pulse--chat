@@ -104,6 +104,9 @@ Response `202`:
 `suggestions`: optional list of up to 3 short quick-reply strings in the reply language; only on assistant messages that are `complete`, otherwise `null`.
 `fallback_used`: boolean, always present, `false` unless the main model failed and the fallback model wrote this reply (see "Fallback model" below). The client shows a note under such a reply.
 
+### `PATCH /api/<version>/chat/conversations/{conversation_id}`
+Body `{"title": string}` (trimmed, 1 to 60 characters, else `422`). `200` with the conversation (`id`, `title`, `updated_at`); `updated_at` does not change. `404` for a conversation that is not the user's.
+
 ### `DELETE /api/<version>/chat/conversations/{conversation_id}`
 `204`. Hard-deletes the conversation and its messages (the user's right to delete).
 
