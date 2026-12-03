@@ -1,7 +1,8 @@
 import asyncio
+from typing import Any
 
 from sqlalchemy import pool
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import URL, Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
@@ -13,7 +14,7 @@ from app.models import conversation, idempotency_key, message  # noqa: F401
 target_metadata = Base.metadata
 
 
-def get_target() -> tuple[object, dict[str, object]]:
+def get_target() -> tuple[URL, dict[str, Any]]:
     settings = get_settings()
     return to_async_engine_target(settings.database_url, settings.database_ssl_ca_path)
 
