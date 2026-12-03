@@ -31,3 +31,7 @@ def rate_limited(retry_after_seconds: int) -> AppError:
 
 def unavailable() -> AppError:
     return AppError(HTTPStatus.SERVICE_UNAVAILABLE, ErrorCode.UNAVAILABLE, 'Service unavailable')
+
+
+def summary_failed() -> AppError:
+    return AppError(HTTPStatus.BAD_GATEWAY, ErrorCode.UNAVAILABLE, 'Could not summarize the chat')

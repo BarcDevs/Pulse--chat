@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.constants.chat import TITLE_MAX_LENGTH, MessageRole, MessageStatus
+from app.constants.chat import TITLE_MAX_LENGTH, Locale, MessageRole, MessageStatus
+from app.constants.summary import SUMMARY_HISTORY_WINDOW
 from app.db.chat_store import ChatStore, ChatStoreFactory
 from app.errors import error_factory
 from app.errors.duplicate_idempotency_key import DuplicateIdempotencyKeyError
@@ -16,6 +17,7 @@ from app.schemas.chat.send_message_schema import (
     SendMessageRequest,
     SendMessageResponse,
 )
+from app.services.summary_service import SummaryService
 
 CONVERSATION_RESOURCE = 'Conversation'
 
@@ -29,8 +31,34 @@ class ReplyJob:
 
 
 class ChatService:
-    def __init__(self, open_store: ChatStoreFactory) -> None:
+    def __init__(self, open_store: ChatStoreFactory, summaries: SummaryService) -> None:
         self._open_store = open_store
+        self._summaries = summaries
+
+    async def continue_conversation(
+        self,
+        user_id: UUID,
+        conversation_id: UUID,
+        locale: Locale,
+    ) -> ConversationOut:
+        async with self._open_store() as store:
+            source = await self._require_conversation(store, user_id, conversation_id)
+            title = source.title
+            recent = await store.messages.recent(conversation_id, SUMMARY_HISTORY_WINDOW)
+        # The store is closed here so no database connection waits on the model
+        said = [item for item in recent if item.status == MessageStatus.COMPLETE]
+        summary = await self._summaries.summarize(said, locale)
+        async with self._open_store() as store:
+            conversation = await store.conversations.create(user_id, title, locale)
+            await store.messages.add(
+                conversation.id,
+                MessageRole.ASSISTANT,
+                summary,
+                MessageStatus.COMPLETE,
+                is_summary=True,
+            )
+            await store.commit()
+            return ConversationOut.model_validate(conversation)
 
     async def accept_message(
         self,
@@ -136,7 +164,9 @@ class ChatService:
                 conversation_id=conversation.id,
                 message_id=message.id,
             )
-        return response, ReplyJob(user_id, conversation.id, request_id, request.context)
+        # A conversation keeps the language it started in
+        context = request.context.model_copy(update={'locale': Locale(conversation.locale)})
+        return response, ReplyJob(user_id, conversation.id, request_id, context)
 
     async def _replay(self, user_id: UUID, idempotency_key: str) -> SendMessageResponse | None:
         async with self._open_store() as store:
@@ -155,7 +185,11 @@ class ChatService:
         request: SendMessageRequest,
     ) -> Conversation:
         if request.conversation_id is None:
-            return await store.conversations.create(user_id, request.content[:TITLE_MAX_LENGTH])
+            return await store.conversations.create(
+                user_id,
+                request.content[:TITLE_MAX_LENGTH],
+                request.context.locale,
+            )
         return await self._require_conversation(store, user_id, request.conversation_id)
 
     async def _require_conversation(

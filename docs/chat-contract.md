@@ -103,6 +103,11 @@ Response `202`:
 ```json
 { "conversation_id": "uuid", "message_id": "uuid", "status": "accepted" }
 ```
+
+### Conversation language and `POST /api/<version>/chat/conversations/{conversation_id}/continue`
+- A conversation stores the `locale` of its first message. Every reply uses it, whatever `context.locale` says later. Existing conversations are `he`. The conversation object returns `locale`.
+- `continue` takes `{ "locale": "he | en" }` and returns `201` with a new conversation (same title) in that locale. Its first message is an assistant message with `is_summary: true` (every message has the key, default `false`): a summary of the last 20 completed messages, at most 1500 characters.
+- Errors: `404` not the user's conversation, `502` the model gave no usable summary (nothing is created; each provider gets 20 seconds), `429` it shares the message rate limit.
 `message_id` is the id of the **user** message. The assistant reply gets its own id in the events.
 
 ### `GET /api/<version>/chat/conversations?cursor=&limit=`
