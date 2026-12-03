@@ -12,6 +12,8 @@ Which model the chat service runs, and how it is audited.
 | Date | Entry |
 |---|---|
 | 24/11/2026 | Chat uses the check-in model (gpt-6.1-sol in production, Google free in local dev); rerun the model audit once chat works |
+| 02/12/2026 | Chat service gets a fallback model (gemini-3.1-flash-lite, regular Google key) with a note to the user when it answers |
+| 02/12/2026 | Chat fallback deployed before the client shows the note |
 
 ## Chat Country — [[decisions/chat-country]]
 Which country's hotline numbers the chat quotes, and who decides it.
@@ -26,3 +28,11 @@ Auto-recorded decisions.
 | Date | Entry |
 |---|---|
 | 24/11/2026 | Every session import comes with git init |
+
+## Client Chat Ui — [[decisions/client-chat-ui]]
+Auto-recorded decisions.
+
+| Date | Entry |
+|---|---|
+| 03/12/2026 | Small fixed-screen chat fix merges before the redesign |
+| 03/12/2026 | Close chat: merge and ship all chat work to production |

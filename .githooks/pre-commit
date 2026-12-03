@@ -1,14 +1,18 @@
 #!/usr/bin/env sh
-# Lint and format-check staged Python files (adapted from the Node lint-staged hook).
+# Pre-commit: ruff on staged Python files (any finding fails), then mypy on the project.
+# There is no warning level in ruff, so ALLOW_LINT_WARNINGS has nothing to skip here.
 files=$(git diff --cached --name-only --diff-filter=ACM -- '*.py')
 [ -z "$files" ] && exit 0
 
-# ruff is not on PATH for git on Windows: use the project venv when it exists.
+# ruff and mypy are not on PATH for git on Windows: use the project venv when it exists.
 ruff=ruff
+mypy=mypy
 if [ -x .venv/Scripts/ruff.exe ]; then
     ruff=.venv/Scripts/ruff.exe
+    mypy=.venv/Scripts/mypy.exe
 elif [ -x .venv/bin/ruff ]; then
     ruff=.venv/bin/ruff
+    mypy=.venv/bin/mypy
 fi
 
-"$ruff" format --check $files && "$ruff" check $files
+"$ruff" format --check $files && "$ruff" check $files && "$mypy" app tests
