@@ -31,3 +31,13 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Source:** Bar, 2026-12-02, Pulse client session (auto-recorded, moved here from the client repo).
 
 ---
+
+## 02/12/2026 — Chat fallback deployed before the client shows the note
+
+**Decision:** The chat fallback model was deployed before Node forwards fallback_used and before the client shows the note; both follow later. Until then a fallback reply appears without a note.
+
+**Why over alternatives:** The client already replaces streamed text with message.complete.text, so a fallback reply displays correctly; only the note is missing.
+
+**Rejected:** Waiting for Node and client before deploying the chat service.
+
+**Source:** Bar, 2026-12-02, chat-validate session

@@ -26,3 +26,10 @@ Auto-recorded corrections.
 |---|---|
 | 24/11/2026 | Do not put non-secret config in AWS Secrets Manager |
 | 24/11/2026 | Chat API version is set in the Docker build, not Parameter Store |
+
+## Session Coordination — [[corrections/session-coordination]]
+Auto-recorded corrections.
+
+| Date | Entry |
+|---|---|
+| 02/12/2026 | Client chat tasks go to the session building the chat |
