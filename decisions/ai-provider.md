@@ -17,3 +17,17 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Source:** Bar, 2026-11-24, Pulse chat session.
 
 ---
+
+## 02/12/2026 - Chat service gets a fallback model, with a note to the user
+
+**Decision:** The chat service must have a fallback model, the same one as the Node server's production fallback: `gemini-3.1-flash-lite`, using the regular Google key (`GOOGLE_AI_API_KEY`), never the free key. When the primary `gpt-6.1-sol` fails and the fallback answers, the user sees a note under that reply saying the main model failed and a weaker model is answering.
+
+**Why:** Chat ran `gpt-6.1-sol` only, with no fallback and a 60 s timeout, so an OpenAI outage meant no chat at all. The owner called it a serious hole.
+
+**Rejected:** staying single-provider; silently switching models without telling the user.
+
+**How to apply:** The Python chat session plans and builds it (failure mid-stream, a shorter primary timeout, the `fallback_used` flag on the message and stream events); the client shows the note; the Node server forwards the flag. The model audit for chat (run 02-03/12/2026, now including `gpt-6.2-sol`) may change which model is primary or fallback.
+
+**Source:** Bar, 2026-12-02, Pulse client session (auto-recorded, moved here from the client repo).
+
+---
