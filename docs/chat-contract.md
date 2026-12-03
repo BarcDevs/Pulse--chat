@@ -75,12 +75,14 @@ Request:
     "checkin_summary": "string | null",
     "locale": "he | en",
     "location": "string | null",
-    "country": "string | null"
+    "country": "string | null",
+    "profile": { "first_name": "string | null" }
   }
 }
 ```
 - `conversation_id: null` starts a new conversation.
 - `context.checkin_summary` is built by Node (Python never reads the main DB).
+- `context.profile` (optional object or `null`, `first_name` at most 100 characters). Used only to choose the Hebrew grammatical gender: feminine for a common female first name, otherwise masculine, and the user's own wording about themselves wins. Privacy: the first name goes to the LLM provider inside the system prompt.
 - **Crisis resources and country (final 2026-11-24, relayed from Bar by the Node session).** Node sends the raw profile location as `context.location` (free text exactly as the user wrote it, `null` or empty when none, at most 200 characters, else `422`). Node maps nothing. Python decides the country:
   1. `context.country` (optional two-letter ISO 3166-1 alpha-2 code, any case, `422` if malformed) is an override; when present it wins and no model call is made. Node does not send it today.
   2. `location` null or empty: `IL` (Pulse is an Israeli product).

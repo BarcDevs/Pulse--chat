@@ -41,3 +41,11 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Rejected:** Waiting for Node and client before deploying the chat service.
 
 **Source:** Bar, 2026-12-02, chat-validate session
+
+## 03/12/2026 — Hebrew gender is detected from the user's first name
+
+**Decision:** The chat prompt receives the user's first name and uses the feminine for a common female name. When gender cannot be detected it keeps using the masculine.
+
+**Why over alternatives:** Bar: "כולל זיהוי מין היוזר לפי השם אם אפשר. אם המין לא מזוהה נמשיך להשתמש בזכר".
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03

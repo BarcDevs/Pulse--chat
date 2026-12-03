@@ -33,3 +33,10 @@ Auto-recorded corrections.
 | Date | Entry |
 |---|---|
 | 02/12/2026 | Client chat tasks go to the session building the chat |
+
+## Hebrew Copy — [[corrections/hebrew-copy]]
+Auto-recorded corrections.
+
+| Date | Entry |
+|---|---|
+| 03/12/2026 | Chat replies never use slash gender forms in Hebrew |

@@ -41,9 +41,37 @@
               }
             ],
             "title": "Location"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "ChatContext",
+        "type": "object"
+      },
+      "ChatProfile": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          }
+        },
+        "title": "ChatProfile",
         "type": "object"
       },
       "ConversationOut": {
