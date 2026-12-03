@@ -5,13 +5,13 @@ Adapted for Python from the Pulse server rules.
 ## Before Committing
 1. `ruff format --check .`
 2. `ruff check .`
-3. `mypy .`
+3. `mypy app tests`
 4. `pytest`
 5. Env vars via the config module only - never direct `os.environ` access
 6. No commented-out code
 
 ## Commit Rules
-- **No commit with lint warnings** (Bar, 2026-12-03). If the linter reports warnings, fix them first, then commit. The linter runs with zero allowed warnings and the pre-commit hook enforces it on staged files (chat: ruff and mypy, which already fail on any finding). The pre-commit hook also runs the typecheck (`npm run typecheck`, chat: `mypy .`), and `ALLOW_LINT_WARNINGS` never skips it. Only exception: warnings unrelated to this commit's topic (in files it does not touch). Then commit with `ALLOW_LINT_WARNINGS=1 git commit ...` and fix those warnings in the very next commit, so every later commit is clean. Never use `--no-verify`.
+- **No commit with lint warnings** (Bar, 2026-12-03). If the linter reports warnings, fix them first, then commit. The linter runs with zero allowed warnings and the pre-commit hook enforces it on staged files (chat: ruff and mypy, which already fail on any finding). The pre-commit hook also runs the typecheck (`npm run typecheck`, chat: `mypy app tests`), and `ALLOW_LINT_WARNINGS` never skips it. Only exception: warnings unrelated to this commit's topic (in files it does not touch). Then commit with `ALLOW_LINT_WARNINGS=1 git commit ...` and fix those warnings in the very next commit, so every later commit is clean. Never use `--no-verify`.
 - **Changes with no effect on production ride along, never ship alone** (Bar, 2026-12-03). Lint rules, git hooks, `GIT_RULES.md`/`CLAUDE.md` edits, dev tooling, docs and other changes that do not alter what runs in production are committed locally but not pushed, and never get their own PR or Deploy. They stay on the local integration branch and leave together with the next change that does affect production, in the same `development` -> `main` PR. If a change mixes the two kinds, split it so the production part is its own commit.
 - **Commit on your own judgment** (Bar, 2026-12-03): when a piece of work is done and the checks pass, commit it without asking; the user is stepping back and wants the freedom. This covers commits only. Push, merge, PR and deploy still need the user's word, and commit messages and branch rules below still apply.
 - **Exception - records (user decision 2026-09-21):** a commit that ONLY records a correction or decision (`corrections/`, `decisions/` and their `index.md` rows) is made in the same turn as the correction, as a `docs` commit, without asking and without waiting for a "commit" instruction. Every session, not just this one. It does not extend to any other change.

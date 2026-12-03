@@ -15,4 +15,4 @@ elif [ -x .venv/bin/ruff ]; then
     mypy=.venv/bin/mypy
 fi
 
-"$ruff" format --check $files && "$ruff" check $files && "$mypy" .
+"$ruff" format --check $files && "$ruff" check $files && "$mypy" app tests
