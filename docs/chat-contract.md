@@ -75,12 +75,14 @@ Request:
     "checkin_summary": "string | null",
     "locale": "he | en",
     "location": "string | null",
-    "country": "string | null"
+    "country": "string | null",
+    "profile": { "first_name": "string | null" }
   }
 }
 ```
 - `conversation_id: null` starts a new conversation.
 - `context.checkin_summary` is built by Node (Python never reads the main DB).
+- `context.profile` (optional object or `null`, `first_name` at most 100 characters). Used only to choose the Hebrew grammatical gender: feminine for a common female first name, otherwise masculine, and the user's own wording about themselves wins. Privacy: the first name goes to the LLM provider inside the system prompt.
 - **Crisis resources and country (final 2026-11-24, relayed from Bar by the Node session).** Node sends the raw profile location as `context.location` (free text exactly as the user wrote it, `null` or empty when none, at most 200 characters, else `422`). Node maps nothing. Python decides the country:
   1. `context.country` (optional two-letter ISO 3166-1 alpha-2 code, any case, `422` if malformed) is an override; when present it wins and no model call is made. Node does not send it today.
   2. `location` null or empty: `IL` (Pulse is an Israeli product).
@@ -103,6 +105,9 @@ Response `202`:
 `status`: `complete | streaming | failed | blocked`. A `streaming` reply older than 3 minutes (its process died mid-reply: deploy, crash, OOM) is marked `failed` by a sweep that runs every minute. No `message.failed` event is published for it, so a client that polls the messages endpoint sees the status change.
 `suggestions`: optional list of up to 3 short quick-reply strings in the reply language; only on assistant messages that are `complete`, otherwise `null`.
 `fallback_used`: boolean, always present, `false` unless the main model failed and the fallback model wrote this reply (see "Fallback model" below). The client shows a note under such a reply.
+
+### `PATCH /api/<version>/chat/conversations/{conversation_id}`
+Body `{"title": string}` (trimmed, 1 to 60 characters, else `422`). `200` with the conversation (`id`, `title`, `updated_at`); `updated_at` does not change. `404` for a conversation that is not the user's.
 
 ### `DELETE /api/<version>/chat/conversations/{conversation_id}`
 `204`. Hard-deletes the conversation and its messages (the user's right to delete).

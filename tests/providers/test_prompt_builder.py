@@ -3,9 +3,9 @@ from pydantic import ValidationError
 
 from app.constants.chat import Locale
 from app.constants.crisis_resources import GLOBAL_CRISIS_RESOURCES
-from app.constants.prompt import SYSTEM_PROMPT
+from app.constants.prompt import FIRST_NAME_INTRO, SYSTEM_PROMPT
 from app.providers.prompt_builder import build_system_prompt
-from app.schemas.chat.send_message_schema import ChatContext
+from app.schemas.chat.send_message_schema import ChatContext, ChatProfile
 
 
 def test_stable_prefix_comes_first_for_every_locale_and_context() -> None:
@@ -31,6 +31,12 @@ def test_hebrew_address_rule_only_for_hebrew() -> None:
     rule = 'Never write both genders joined by a slash'
     assert rule in build_system_prompt(ChatContext(locale=Locale.HE))
     assert rule not in build_system_prompt(ChatContext(locale=Locale.EN))
+
+
+def test_first_name_is_included_only_when_present() -> None:
+    named = ChatContext(profile=ChatProfile(first_name='Noa'))
+    assert f'{FIRST_NAME_INTRO}Noa' in build_system_prompt(named)
+    assert FIRST_NAME_INTRO not in build_system_prompt(ChatContext(profile=ChatProfile()))
 
 
 def test_checkin_summary_is_included_only_when_present() -> None:
