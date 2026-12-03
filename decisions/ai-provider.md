@@ -65,3 +65,13 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Decision:** The chat memory feature (the model stores and uses memories about the user, management screen later) gets a plan covering what is stored, deletion with the account and with delete-all, and consent, before any code.
 
 **Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — Chat memory needs explicit user consent
+
+**Decision:** Chat memory is off until the user explicitly approves it; this needs a toggle in the client and a field on the server.
+
+**Why over alternatives:** Memories hold health information and the first version has no screen to view or delete a single memory.
+
+**Rejected:** A notice in the privacy wording only; deciding later.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
