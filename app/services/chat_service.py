@@ -87,6 +87,19 @@ class ChatService:
             lambda row: Cursor(row.created_at, row.id),
         )
 
+    async def rename_conversation(
+        self,
+        user_id: UUID,
+        conversation_id: UUID,
+        title: str,
+    ) -> ConversationOut:
+        # updated_at stays: a rename must not move the chat to the top of the history
+        async with self._open_store() as store:
+            conversation = await self._require_conversation(store, user_id, conversation_id)
+            conversation.title = title
+            await store.commit()
+            return ConversationOut.model_validate(conversation)
+
     async def delete_conversation(self, user_id: UUID, conversation_id: UUID) -> None:
         async with self._open_store() as store:
             conversation = await self._require_conversation(store, user_id, conversation_id)
