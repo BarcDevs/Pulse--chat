@@ -13,3 +13,13 @@
 **Rejected:** Going straight to the redesign; merging neither until both are checked on a phone.
 
 **Source:** Bar, 2026-12-03, chat-validate session
+
+## 03/12/2026 — Close chat: merge and ship all chat work to production
+
+**Decision:** All pending chat work in pulse--chat, pulse--server and pulse--client is merged, pushed and deployed to production, server before client. The new client package is scanned before its merge, and ship-ok on the server PR is added only by Bar.
+
+**Why over alternatives:** Bar wants the chat topic closed completely.
+
+**Rejected:** Stopping at development; merging locally only.
+
+**Source:** Bar, 2026-12-03, chat-validate session

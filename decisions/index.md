@@ -35,3 +35,4 @@ Auto-recorded decisions.
 | Date | Entry |
 |---|---|
 | 03/12/2026 | Small fixed-screen chat fix merges before the redesign |
+| 03/12/2026 | Close chat: merge and ship all chat work to production |
