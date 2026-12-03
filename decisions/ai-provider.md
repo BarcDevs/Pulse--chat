@@ -75,3 +75,9 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Rejected:** A notice in the privacy wording only; deciding later.
 
 **Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — Hebrew gender fix shipped to production on its own
+
+**Decision:** The slash-form fix with first-name gender detection was deployed alone (PR 10, Deploy run 47143948327), without the profile or the language switch.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03

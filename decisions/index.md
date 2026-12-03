@@ -18,6 +18,7 @@ Which model the chat service runs, and how it is audited.
 | 03/12/2026 | Chat model gets the profile; deploy waits for privacy wording |
 | 03/12/2026 | User memory starts with a plan for approval |
 | 03/12/2026 | Chat memory needs explicit user consent |
+| 03/12/2026 | Hebrew gender fix shipped to production on its own |
 
 ## Chat Country — [[decisions/chat-country]]
 Which country's hotline numbers the chat quotes, and who decides it.
