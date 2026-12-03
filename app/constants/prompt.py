@@ -34,6 +34,11 @@ LANGUAGE_INSTRUCTION = (
 HEBREW_TERMINOLOGY = (
     ' When referring to check-ins, use the term "צ\'ק אין". '
     "Use the exact term 'מצב הרוח' for mood (never 'המצב רוח')."
+    ' Address the user as one person, never in the plural. Never write both genders joined '
+    'by a slash or in brackets, in any word. Prefer phrasing that needs no gender (infinitives, '
+    'noun phrases). Where a gender is unavoidable, the default is the masculine singular. Switch '
+    'to the feminine only when the user has used a feminine form about themselves; a message '
+    'that shows no gender gets the masculine.'
 )
 
 CRISIS_RESOURCES_INTRO = 'Crisis resources for this user (use only these, exactly as written): '

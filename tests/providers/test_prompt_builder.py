@@ -27,6 +27,12 @@ def test_hebrew_terminology_only_for_hebrew() -> None:
     assert 'מצב הרוח' not in build_system_prompt(ChatContext(locale=Locale.EN))
 
 
+def test_hebrew_address_rule_only_for_hebrew() -> None:
+    rule = 'Never write both genders joined by a slash'
+    assert rule in build_system_prompt(ChatContext(locale=Locale.HE))
+    assert rule not in build_system_prompt(ChatContext(locale=Locale.EN))
+
+
 def test_checkin_summary_is_included_only_when_present() -> None:
     with_summary = build_system_prompt(ChatContext(checkin_summary='slept badly'))
     assert 'slept badly' in with_summary
