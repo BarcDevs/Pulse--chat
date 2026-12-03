@@ -28,3 +28,10 @@ Auto-recorded decisions.
 | Date | Entry |
 |---|---|
 | 24/11/2026 | Every session import comes with git init |
+
+## Client Chat Ui — [[decisions/client-chat-ui]]
+Auto-recorded decisions.
+
+| Date | Entry |
+|---|---|
+| 03/12/2026 | Small fixed-screen chat fix merges before the redesign |
