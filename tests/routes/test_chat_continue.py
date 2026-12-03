@@ -5,6 +5,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.constants.headers import API_KEY_HEADER, USER_ID_HEADER
+from app.constants.summary import TITLE_PROMPT
 from app.errors.llm_error import LlmError
 from app.providers.llm_provider import LlmProvider, ProviderMessage
 from app.schemas.chat.send_message_schema import ChatContext
@@ -13,12 +14,14 @@ from tests.conftest import API_KEY, API_PREFIX
 MESSAGES = f'{API_PREFIX}/messages'
 CONVERSATIONS = f'{API_PREFIX}/conversations'
 SUMMARY = 'You talked about sleep.'
+TITLE = 'Trouble sleeping'
 
 
 class SummaryProvider:
     def __init__(self) -> None:
         self.locales: list[str] = []
         self.broken = False
+        self.title_broken = False
 
     async def stream_reply(
         self,
@@ -31,7 +34,11 @@ class SummaryProvider:
     async def complete(self, system_prompt: str, user_text: str) -> str:
         if self.broken:
             raise LlmError('down')
-        return SUMMARY
+        if not system_prompt.startswith(TITLE_PROMPT):
+            return SUMMARY
+        if self.title_broken:
+            raise LlmError('down')
+        return TITLE
 
 
 @pytest.fixture
@@ -66,11 +73,24 @@ async def test_continue_opens_a_new_chat_with_a_summary(
     response = await client.post(url, json={'locale': 'he'}, headers=auth_headers)
     assert response.status_code == 201
     assert response.json()['locale'] == 'he'
+    assert response.json()['title'] == TITLE
     messages_url = f'{CONVERSATIONS}/{response.json()["id"]}/messages'
     items = (await client.get(messages_url, headers=auth_headers)).json()['items']
     assert [(item['role'], item['content'], item['is_summary']) for item in items] == [
         ('assistant', SUMMARY, True),
     ]
+
+
+async def test_continue_keeps_the_old_title_when_translating_it_fails(
+    client: AsyncClient,
+    auth_headers: dict[str, str],
+    provider: SummaryProvider,
+) -> None:
+    url = f'{CONVERSATIONS}/{await _start(client, auth_headers, "en")}/continue'
+    provider.title_broken = True
+    response = await client.post(url, json={'locale': 'he'}, headers=auth_headers)
+    assert response.status_code == 201
+    assert response.json()['title'] == 'I cannot sleep'
 
 
 async def test_continue_creates_nothing_when_the_model_fails(

@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -43,11 +44,14 @@ class ChatService:
     ) -> ConversationOut:
         async with self._open_store() as store:
             source = await self._require_conversation(store, user_id, conversation_id)
-            title = source.title
+            source_title = source.title
             recent = await store.messages.recent(conversation_id, SUMMARY_HISTORY_WINDOW)
         # The store is closed here so no database connection waits on the model
         said = [item for item in recent if item.status == MessageStatus.COMPLETE]
-        summary = await self._summaries.summarize(said, locale)
+        summary, title = await asyncio.gather(
+            self._summaries.summarize(said, locale),
+            self._summaries.translate_title(source_title, locale),
+        )
         async with self._open_store() as store:
             conversation = await store.conversations.create(user_id, title, locale)
             await store.messages.add(
