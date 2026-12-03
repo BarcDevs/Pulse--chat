@@ -49,3 +49,19 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Why over alternatives:** Bar: "כולל זיהוי מין היוזר לפי השם אם אפשר. אם המין לא מזוהה נמשיך להשתמש בזכר".
 
 **Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — Chat model gets the profile; deploy waits for privacy wording
+
+**Decision:** pulse--chat accepts the profile without identifiers (first name, age, recovery type, health interests, activity preferences, location, bio) and puts it in the system prompt. It is deployed only after the privacy wording is approved.
+
+**Why over alternatives:** The profile, health details included, goes to the LLM provider.
+
+**Rejected:** Deploying without waiting for the wording; sending only the first name.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — User memory starts with a plan for approval
+
+**Decision:** The chat memory feature (the model stores and uses memories about the user, management screen later) gets a plan covering what is stored, deletion with the account and with delete-all, and consent, before any code.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03

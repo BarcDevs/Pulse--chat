@@ -15,6 +15,8 @@ Which model the chat service runs, and how it is audited.
 | 02/12/2026 | Chat service gets a fallback model (gemini-3.1-flash-lite, regular Google key) with a note to the user when it answers |
 | 02/12/2026 | Chat fallback deployed before the client shows the note |
 | 03/12/2026 | Hebrew gender is detected from the user's first name |
+| 03/12/2026 | Chat model gets the profile; deploy waits for privacy wording |
+| 03/12/2026 | User memory starts with a plan for approval |
 
 ## Chat Country — [[decisions/chat-country]]
 Which country's hotline numbers the chat quotes, and who decides it.
