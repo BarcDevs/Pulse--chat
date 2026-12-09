@@ -46,6 +46,15 @@ Another Claude session may be working in this repo, on the same branch or in a s
 
 Two parallel trees, `decisions/` and `corrections/`, each with an `index.md` (topic descriptions + one-line-per-entry tables) and per-topic files with full entries. **Read both `index.md` files at the start of every new session** - load-bearing context, same tier as this file. **Write immediately, same turn as the correction/decision** - don't wait to be asked. Topic files and `archive/` are loaded on demand only, never routinely.
 
+## Review Suggestions Log
+
+Every non-blocking finding from a review agent (`review-agents`, `/code-review`, any other review pass: LOW, MEDIUM and INFO suggestions that do not block the change) that is **not fixed in the same change** is written to `docs/review-suggestions.md`. It never disappears with the conversation: the log is what a later focused cleanup pass works from.
+- One row per finding: date, severity, file, one-line suggestion, what was reviewed, status (`open` / `done`).
+- Blocking findings (HIGH/CRITICAL, any ESCALATE) are fixed or stop the change. They are never logged instead.
+- Skip pure taste and anything the review itself calls acceptable. Check for a duplicate row (same file and suggestion) first.
+- Write the rows in the same turn the review finishes. Short summaries only: the repo may be public, so no exploit paths, secrets or log data.
+- A cleanup pass takes the `open` rows, fixes them, and flips each to `done` with the commit hash.
+
 ## Code Style
 Rules in `CORE_RULES.md`. Follow them exactly.
 
