@@ -9,8 +9,10 @@ from app.constants.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT
 from app.dependencies.auth import get_user_id, require_internal_key
 from app.dependencies.rate_limit import enforce_message_rate_limit
 from app.dependencies.services import get_chat_service, get_reply_service
+from app.providers.model_info import describe_models
 from app.schemas.chat.conversation_schema import ConversationOut, RenameConversationRequest
 from app.schemas.chat.message_schema import MessageOut
+from app.schemas.chat.model_schema import ModelInfoOut
 from app.schemas.chat.page_schema import Page
 from app.schemas.chat.send_message_schema import SendMessageRequest, SendMessageResponse
 from app.services.chat_service import ChatService
@@ -24,6 +26,11 @@ Replies = Annotated[ReplyService, Depends(get_reply_service)]
 PageLimit = Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)]
 PageCursor = Annotated[str | None, Query()]
 IdempotencyKey = Annotated[str | None, Header(max_length=MAX_IDEMPOTENCY_KEY_LENGTH)]
+
+
+@router.get('/model')
+async def get_model(request: Request) -> ModelInfoOut:
+    return describe_models(request.app.state.settings)
 
 
 @router.post(
