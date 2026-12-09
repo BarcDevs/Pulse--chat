@@ -15,6 +15,7 @@ Which model the chat service runs, and how it is audited.
 | 02/12/2026 | Chat service gets a fallback model (gemini-3.1-flash-lite, regular Google key) with a note to the user when it answers |
 | 02/12/2026 | Chat fallback deployed before the client shows the note |
 | 03/12/2026 | Hebrew gender is detected from the user's first name |
+| 09/12/2026 | Chat default model gpt-6.2-sol until the chat audit |
 
 ## Chat Country — [[decisions/chat-country]]
 Which country's hotline numbers the chat quotes, and who decides it.
@@ -29,6 +30,7 @@ Auto-recorded decisions.
 | Date | Entry |
 |---|---|
 | 24/11/2026 | Every session import comes with git init |
+| 09/12/2026 | Claude may add ship-ok in interactive sessions after green checks |
 
 ## Client Chat Ui — [[decisions/client-chat-ui]]
 Auto-recorded decisions.

@@ -49,3 +49,11 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Why over alternatives:** Bar: "כולל זיהוי מין היוזר לפי השם אם אפשר. אם המין לא מזוהה נמשיך להשתמש בזכר".
 
 **Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 09/12/2026 — Chat default model gpt-6.2-sol until the chat audit
+
+**Decision:** The default OPENAI_MODEL of the chat service is gpt-6.2-sol, the same as the check-in AI after its 09/12/2026 audit. It stays until the separate chat audit decides.
+
+**Why over alternatives:** Check-in audit showed a quality tie with gpt-6.1-sol at about half the cost; Bar asked to move chat too and audit it separately. No OPENAI_MODEL secret exists in AWS, so the code default is what runs.
+
+**Source:** Bar, interactive session, 2026-12-09
