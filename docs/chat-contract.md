@@ -41,8 +41,8 @@ The browser never talks to Python. Python is never public: private network only.
 | `CHAT_INTERNAL_API_KEY` | **required**, at least 16 characters; the shared secret above (Secrets Manager `pulse/app/CHAT_INTERNAL_API_KEY` **[proposed]**, same value on Node) |
 | `DATABASE_URL` | chat's own Postgres database/schema on RDS, SSL required (see `docs/deploy/ec2-rds.md`) |
 | `REDIS_URL`, `REDIS_PASSWORD` | Pub/Sub publishing |
-| `LLM_PROVIDER` | `openai` in production (same model as the check-in AI, `gpt-6.1-sol`); `google` for local dev (free tier, `gemini-3.1-flash-lite`); `echo` for no model at all |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | production provider key and model (default `gpt-6.1-sol`) |
+| `LLM_PROVIDER` | `openai` in production (same model as the check-in AI, `gpt-6.2-sol`); `google` for local dev (free tier, `gemini-3.1-flash-lite`); `echo` for no model at all |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | production provider key and model (default `gpt-6.2-sol` since 09/12/2026, until the chat audit decides) |
 | `GOOGLE_FREE_API_KEY`, `GOOGLE_API_KEY` | Google keys. Outside production the free key is preferred; production never uses it |
 | `LLM_MAX_OUTPUT_TOKENS`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_SECONDS` | default 1000, 0.7, 60 (output tokens and temperature are the server's AI generation values; the temperature applies to Google only; the timeout is the longest silence httpx waits for the model, and is longer than the server's 15 because the first token of `gpt-6.1-sol` timed out at 15 on 2026-12-01) |
 | `LLM_FALLBACK_PROVIDER`, `LLM_FIRST_TOKEN_TIMEOUT_SECONDS` | `google` in production (fallback model `gemini-3.1-flash-lite` with the regular `GOOGLE_API_KEY`, never the free key: the service refuses to start in production without it); empty means no fallback (the default). The first-token timeout (default 20) is how long the main model has to start answering before the reply moves to the fallback; it applies only when a fallback is configured |
@@ -200,7 +200,7 @@ Tables, migrations (Alembic) and retention are specified in the Python repo.
 
 Verified in Docker against real Postgres 16 and Redis 7: migration, health, send, history, and events on `chat:user:{user_id}`. mypy strict, ruff and 38 tests pass.
 
-- **Reply source:** real streaming providers, the same model as the check-in AI. Production: OpenAI `gpt-6.1-sol`. Local dev: Google free tier `gemini-3.1-flash-lite`. Unit-tested against mocked HTTP; one live call to the Google free model was made on 2026-11-24 (migrate, send, four `message.delta` events and one `message.complete` on real Postgres and Redis). OpenAI has not been called live. `LLM_PROVIDER=echo` keeps the old echo reply.
+- **Reply source:** real streaming providers, the same model as the check-in AI. Production: OpenAI `gpt-6.2-sol`. Local dev: Google free tier `gemini-3.1-flash-lite`. Unit-tested against mocked HTTP; one live call to the Google free model was made on 2026-11-24 (migrate, send, four `message.delta` events and one `message.complete` on real Postgres and Redis). OpenAI has not been called live. `LLM_PROVIDER=echo` keeps the old echo reply.
 - **Model audit:** the chat model must be audited again once chat works end to end (see `TODO.md`).
 - **Guardrails** (`message.blocked`): keyword based only.
   - The user's text is checked before the model is called; the reply is checked on every chunk and streaming stops at the first violation.

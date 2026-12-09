@@ -6,13 +6,13 @@ files=$(git diff --cached --name-only --diff-filter=ACM -- '*.py')
 
 # ruff and mypy are not on PATH for git on Windows: use the project venv when it exists.
 ruff=ruff
-mypy=mypy
+python=python
 if [ -x .venv/Scripts/ruff.exe ]; then
     ruff=.venv/Scripts/ruff.exe
-    mypy=.venv/Scripts/mypy.exe
+    python=.venv/Scripts/python.exe
 elif [ -x .venv/bin/ruff ]; then
     ruff=.venv/bin/ruff
-    mypy=.venv/bin/mypy
+    python=.venv/bin/python
 fi
 
-"$ruff" format --check $files && "$ruff" check $files && "$mypy" app tests
+"$ruff" format --check $files && "$ruff" check $files && "$python" -m mypy app tests

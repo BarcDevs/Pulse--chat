@@ -11,7 +11,7 @@ Sources: `docs/chat-contract.md`, `pulse--server/decisions/deployment-and-infra.
 - **Real time:** Python publishes to Redis Pub/Sub channel `chat:user:{user_id}` (no key prefix), Node pushes over its WebSocket. SSE is off the table (Bar, 2026-11-24).
 - **Queues:** chat is NOT a queue worker. Only Node publishes and consumes jobs (RabbitMQ, `pulse--server/docs/RABBITMQ-JOB-QUEUE.md`). This overrides the report's BullMQ suggestion.
 - **Auth:** `X-Internal-API-Key` (M2M key, no default) + `X-User-ID` + `X-Request-ID` + W3C `traceparent`. Python trusts the user id only with a valid key.
-- **Model:** the same as the check-in AI: OpenAI `gpt-6.1-sol` in production (`LLM_PROVIDER=openai`). Local dev uses Google free tier (`gemini-3.1-flash-lite`, `GOOGLE_FREE_API_KEY`), never the free key in production. Auth is a provider API key, no AWS credentials. Chat sees a check-in summary only. Guardrails: on topic, no medical advice.
+- **Model:** the same as the check-in AI: OpenAI `gpt-6.2-sol` in production (`LLM_PROVIDER=openai`; switched from `gpt-6.1-sol` on 09/12/2026 until the chat audit). Local dev uses Google free tier (`gemini-3.1-flash-lite`, `GOOGLE_FREE_API_KEY`), never the free key in production. Auth is a provider API key, no AWS credentials. Chat sees a check-in summary only. Guardrails: on topic, no medical advice.
 - **Model audit:** once chat works end to end, rerun the AI model audit for the chat provider (`TODO.md`, `pulse--server/docs/AI-MODEL-AUDIT.md`).
 - **Contract:** `docs/chat-contract.md` is the one file shared with the Node session (`Node chat wiring`). Change the contract first, then code.
 
