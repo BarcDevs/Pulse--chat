@@ -58,7 +58,7 @@ async def test_builds_each_provider_with_the_check_in_defaults() -> None:
     assert isinstance(openai, OpenAiProvider)
     assert isinstance(echo, EchoProvider)
     defaults = make_settings()
-    assert defaults.openai_model == 'gpt-6.1-sol'
+    assert defaults.openai_model == 'gpt-6.2-sol'
     assert defaults.google_free_model == 'gemini-3.1-flash-lite'
 
 

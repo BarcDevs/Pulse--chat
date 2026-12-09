@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # Local dev: google with the free key, the same free-tier model the server uses.
     llm_provider: LlmProviderName = 'google'
     openai_api_key: SecretStr | None = None
-    openai_model: str = 'gpt-6.1-sol'
+    openai_model: str = 'gpt-6.2-sol'
     openai_base_url: str = 'https://api.openai.com/v1'
     google_api_key: SecretStr | None = None
     google_free_api_key: SecretStr | None = None
