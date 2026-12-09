@@ -18,6 +18,7 @@ How to run, check and hand over work during development sessions.
 |---|---|
 | 24/11/2026 | A Windows block means stop that step and hand Bar the exact commands, never work around it |
 | 24/11/2026 | Importing from .sources must include git init |
+| 09/12/2026 | Remove every leftover when a model or provider leaves prod |
 
 ## Aws Resources — [[corrections/aws-resources]]
 Auto-recorded corrections.

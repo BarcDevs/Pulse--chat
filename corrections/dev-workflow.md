@@ -23,3 +23,11 @@ Load only when following a link from [[corrections/index]] for a specific entry,
 **Lesson:** pulse--chat was imported on 2026-11-24 without a git init, so it sat inside the parent ~/Claude repo with no repo of its own and could not be committed separately. Bar pointed out it should have been part of the initial import.
 
 **Source:** Bar, 2026-11-24, Pulse chat session
+
+## 09/12/2026 — Remove every leftover when a model or provider leaves prod
+
+**Correct fact:** When a provider or model is taken out of production, grep all three Pulse repos, the deploy script, docs and the pulse-deploy skill for it and remove every reference in the same change. Do not leave unused secret reads, env vars or docs behind.
+
+**Lesson:** Anthropic left the prod chain on 10/10/2026 but ec2-redeploy.sh still fetched pulse/app/ANTHROPIC_API_KEY under set -e, so deleting the secret (which costs money) would have failed every deploy. Found only when Bar scheduled the secret for deletion.
+
+**Source:** Bar, 2026-12-09

@@ -49,3 +49,44 @@ Load only when following a link from [[decisions/index]] or when the task touche
 **Why over alternatives:** Bar: "כולל זיהוי מין היוזר לפי השם אם אפשר. אם המין לא מזוהה נמשיך להשתמש בזכר".
 
 **Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+
+## 03/12/2026 — Chat model gets the profile; deploy waits for privacy wording
+
+**Decision:** pulse--chat accepts the profile without identifiers (first name, age, recovery type, health interests, activity preferences, location, bio) and puts it in the system prompt. It is deployed only after the privacy wording is approved.
+
+**Why over alternatives:** The profile, health details included, goes to the LLM provider.
+
+**Rejected:** Deploying without waiting for the wording; sending only the first name.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — User memory starts with a plan for approval
+
+**Decision:** The chat memory feature (the model stores and uses memories about the user, management screen later) gets a plan covering what is stored, deletion with the account and with delete-all, and consent, before any code.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — Chat memory needs explicit user consent
+
+**Decision:** Chat memory is off until the user explicitly approves it; this needs a toggle in the client and a field on the server.
+
+**Why over alternatives:** Memories hold health information and the first version has no screen to view or delete a single memory.
+
+**Rejected:** A notice in the privacy wording only; deciding later.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 03/12/2026 — Hebrew gender fix shipped to production on its own
+
+**Decision:** The slash-form fix with first-name gender detection was deployed alone (PR 10, Deploy run 47143948327), without the profile or the language switch.
+
+**Source:** Bar, AskUserQuestion answer, 2026-12-03
+
+## 09/12/2026 — Chat default model gpt-6.2-sol until the chat audit
+
+**Decision:** The default OPENAI_MODEL of the chat service is gpt-6.2-sol, the same as the check-in AI after its 09/12/2026 audit. It stays until the separate chat audit decides.
+
+**Why over alternatives:** Check-in audit showed a quality tie with gpt-6.1-sol at about half the cost; Bar asked to move chat too and audit it separately. No OPENAI_MODEL secret exists in AWS, so the code default is what runs.
+
+**Source:** Bar, interactive session, 2026-12-09
