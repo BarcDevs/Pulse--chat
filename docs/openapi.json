@@ -58,10 +58,47 @@
       },
       "ChatProfile": {
         "properties": {
+          "activity_preferences": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Preferences"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "maximum": 150.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -69,9 +106,57 @@
               }
             ],
             "title": "First Name"
+          },
+          "health_interests": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health Interests"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "recovery_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Type"
           }
         },
         "title": "ChatProfile",
+        "type": "object"
+      },
+      "ContinueConversationRequest": {
+        "properties": {
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "title": "ContinueConversationRequest",
         "type": "object"
       },
       "ConversationOut": {
@@ -80,6 +165,9 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
           },
           "title": {
             "title": "Title",
@@ -94,6 +182,7 @@
         "required": [
           "id",
           "title",
+          "locale",
           "updated_at"
         ],
         "title": "ConversationOut",
@@ -140,6 +229,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_summary": {
+            "default": false,
+            "title": "Is Summary",
+            "type": "boolean"
           },
           "role": {
             "$ref": "#/components/schemas/MessageRole"
@@ -689,6 +783,88 @@
           }
         },
         "summary": "Rename Conversation"
+      }
+    },
+    "/api/version/chat/conversations/{conversation_id}/continue": {
+      "post": {
+        "operationId": "continue_conversation_api_version_chat_conversations__conversation_id__continue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-internal-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinueConversationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Continue Conversation"
       }
     },
     "/api/version/chat/conversations/{conversation_id}/messages": {

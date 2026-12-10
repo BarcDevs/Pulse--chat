@@ -20,12 +20,14 @@ class MessageRepository:
         role: MessageRole,
         content: str,
         status: MessageStatus,
+        is_summary: bool = False,
     ) -> Message:
         message = Message(
             conversation_id=conversation_id,
             role=role,
             content=content,
             status=status,
+            is_summary=is_summary,
         )
         self._session.add(message)
         await self._session.flush()

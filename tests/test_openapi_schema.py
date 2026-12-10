@@ -18,4 +18,5 @@ def test_every_chat_route_is_documented() -> None:
         f'{API_PREFIX}/conversations',
         f'{API_PREFIX}/conversations/{{conversation_id}}/messages',
         f'{API_PREFIX}/conversations/{{conversation_id}}',
+        f'{API_PREFIX}/conversations/{{conversation_id}}/continue',
     }

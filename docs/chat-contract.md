@@ -76,13 +76,21 @@ Request:
     "locale": "he | en",
     "location": "string | null",
     "country": "string | null",
-    "profile": { "first_name": "string | null" }
+    "profile": {
+      "first_name": "string | null",
+      "age": "integer | null",
+      "recovery_type": "string | null",
+      "health_interests": ["string"],
+      "activity_preferences": ["string"],
+      "bio": "string | null",
+      "location": "string | null"
+    }
   }
 }
 ```
 - `conversation_id: null` starts a new conversation.
 - `context.checkin_summary` is built by Node (Python never reads the main DB).
-- `context.profile` (optional object or `null`, `first_name` at most 100 characters). Used only to choose the Hebrew grammatical gender: feminine for a common female first name, otherwise masculine, and the user's own wording about themselves wins. Privacy: the first name goes to the LLM provider inside the system prompt.
+- `context.profile` (optional object or `null`, every key optional or `null`). Never sent: email, last name, username, image, date of birth, care provider. Long values are cut, not rejected: text 200 characters, `bio` 1000, lists 20 items; `age` outside 0 to 150 is `422`. The whole profile goes to the LLM provider inside the system prompt, health details included, so Node does not send it before the privacy wording is approved (Bar, 2026-12-03). `first_name` also chooses the Hebrew grammatical gender.
 - **Crisis resources and country (final 2026-11-24, relayed from Bar by the Node session).** Node sends the raw profile location as `context.location` (free text exactly as the user wrote it, `null` or empty when none, at most 200 characters, else `422`). Node maps nothing. Python decides the country:
   1. `context.country` (optional two-letter ISO 3166-1 alpha-2 code, any case, `422` if malformed) is an override; when present it wins and no model call is made. Node does not send it today.
   2. `location` null or empty: `IL` (Pulse is an Israeli product).
@@ -95,6 +103,11 @@ Response `202`:
 ```json
 { "conversation_id": "uuid", "message_id": "uuid", "status": "accepted" }
 ```
+
+### Conversation language and `POST /api/<version>/chat/conversations/{conversation_id}/continue`
+- A conversation stores the `locale` of its first message. Every reply uses it, whatever `context.locale` says later. Existing conversations are `he`. The conversation object returns `locale`.
+- `continue` takes `{ "locale": "he | en" }` and returns `201` with a new conversation in that locale. Its title is the old title translated into it (at most 60 characters; the old title is kept if translating fails). Its first message is an assistant message with `is_summary: true` (every message has the key, default `false`): a summary of the last 20 completed messages, at most 1500 characters.
+- Errors: `404` not the user's conversation, `502` the model gave no usable summary (nothing is created; each provider gets 20 seconds), `429` it shares the message rate limit.
 `message_id` is the id of the **user** message. The assistant reply gets its own id in the events.
 
 ### `GET /api/<version>/chat/model`

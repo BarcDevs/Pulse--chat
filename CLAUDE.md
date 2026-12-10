@@ -15,6 +15,9 @@ Sources: `docs/chat-contract.md`, `pulse--server/decisions/deployment-and-infra.
 - **Model audit:** once chat works end to end, rerun the AI model audit for the chat provider (`TODO.md`, `pulse--server/docs/AI-MODEL-AUDIT.md`).
 - **Contract:** `docs/chat-contract.md` is the one file shared with the Node session (`Node chat wiring`). Change the contract first, then code.
 
+## Deployment & Architecture Docs Sync (Bar, 07/12/2026)
+Any change to Pulse deployment or architecture (instances, instance type, containers, services, ports, networking, databases, queues, deploy flow, secrets layout) updates every place that describes it, in the same change, across all three repos (`pulse--client`, `pulse--server`, `pulse--chat`): each `CLAUDE.md`, `README.md`, `docs/` (deployment docs), the server PRD, and the `pulse-deploy` skill. Before finishing, grep all three repos for the old value and leave no stale copy. A fact read from a doc about live infrastructure is checked against AWS before it is relied on.
+
 ## Model Selection
 
 - **Haiku**: sub-agents, file lookups, search queries, simple edits (<50 lines), code explanation, formatting fixes

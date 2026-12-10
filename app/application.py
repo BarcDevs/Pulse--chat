@@ -24,6 +24,7 @@ from app.routes import chat_route, health_route
 from app.services.chat_service import ChatService
 from app.services.reply_service import ReplyService
 from app.services.stale_reply_reaper import StaleReplyReaper
+from app.services.summary_service import SummaryService
 
 
 def create_application(
@@ -54,15 +55,22 @@ def create_application(
         app.state.settings = settings
         app.state.engine = engine
         app.state.session_factory = session_factory
-        app.state.chat_service = ChatService(open_store)
         llm_client = httpx.AsyncClient(timeout=settings.llm_timeout_seconds)
+        main_provider = provider or build_provider(settings, llm_client)
+        spare_provider = fallback or build_fallback_provider(settings, llm_client)
+        reply_guardrail = guardrail or KeywordGuardrail()
+        summaries = SummaryService(
+            [item for item in (main_provider, spare_provider) if item],
+            reply_guardrail,
+        )
+        app.state.chat_service = ChatService(open_store, summaries)
         app.state.rate_limiter = rate_limiter or build_rate_limiter(settings, redis_client)
         app.state.reply_service = ReplyService(
             open_store,
-            provider or build_provider(settings, llm_client),
+            main_provider,
             event_publisher,
-            guardrail or KeywordGuardrail(),
-            fallback or build_fallback_provider(settings, llm_client),
+            reply_guardrail,
+            spare_provider,
             settings.llm_first_token_timeout_seconds,
         )
         reaper = asyncio.create_task(StaleReplyReaper(open_store).run())
