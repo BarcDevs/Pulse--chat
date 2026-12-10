@@ -13,6 +13,7 @@ def test_every_chat_route_is_documented() -> None:
     paths = build_openapi_schema(API_VERSION)['paths']
     assert set(paths) == {
         '/health',
+        f'{API_PREFIX}/model',
         f'{API_PREFIX}/messages',
         f'{API_PREFIX}/conversations',
         f'{API_PREFIX}/conversations/{{conversation_id}}/messages',

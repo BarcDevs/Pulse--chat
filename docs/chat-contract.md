@@ -110,6 +110,10 @@ Response `202`:
 - Errors: `404` not the user's conversation, `502` the model gave no usable summary (nothing is created; each provider gets 20 seconds), `429` it shares the message rate limit.
 `message_id` is the id of the **user** message. The assistant reply gets its own id in the events.
 
+### `GET /api/<version>/chat/model`
+Internal key only, no `X-User-ID`. The model the service runs now, for the Node server's model endpoint.
+`200 { "primary": { "provider": "openai|google|echo", "model" }, "fallback": { "provider", "model" } | null }`
+
 ### `GET /api/<version>/chat/conversations?cursor=&limit=`
 `200 { "items": [{ "id", "title", "updated_at" }], "next_cursor": "string | null" }`
 
