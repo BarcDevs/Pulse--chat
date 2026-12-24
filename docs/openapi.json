@@ -188,6 +188,81 @@
         "title": "ConversationOut",
         "type": "object"
       },
+      "GuardrailRuleCount": {
+        "properties": {
+          "check_type": {
+            "title": "Check Type",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_type",
+          "rule",
+          "count"
+        ],
+        "title": "GuardrailRuleCount",
+        "type": "object"
+      },
+      "GuardrailStatsOut": {
+        "properties": {
+          "fallback_reply": {
+            "$ref": "#/components/schemas/GuardrailTotals"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/GuardrailTotals"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailRuleCount"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "since": {
+            "format": "date",
+            "title": "Since",
+            "type": "string"
+          },
+          "user_text": {
+            "$ref": "#/components/schemas/GuardrailTotals"
+          }
+        },
+        "required": [
+          "since",
+          "user_text",
+          "reply",
+          "fallback_reply",
+          "rules"
+        ],
+        "title": "GuardrailStatsOut",
+        "type": "object"
+      },
+      "GuardrailTotals": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passed",
+          "failed"
+        ],
+        "title": "GuardrailTotals",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -965,6 +1040,64 @@
           }
         },
         "summary": "List Messages"
+      }
+    },
+    "/api/version/chat/guardrail-stats": {
+      "get": {
+        "operationId": "get_guardrail_stats_api_version_chat_guardrail_stats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-internal-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardrailStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Guardrail Stats"
       }
     },
     "/api/version/chat/messages": {

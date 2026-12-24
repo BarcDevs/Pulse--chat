@@ -19,7 +19,9 @@ from app.guardrails.keyword_guardrail import KeywordGuardrail
     ],
 )
 def test_advice_and_diagnosis_replies_are_blocked(text: str) -> None:
-    assert KeywordGuardrail().check_reply(text) == BlockReason.MEDICAL_ADVICE
+    hit = KeywordGuardrail().check_reply(text)
+    assert hit is not None
+    assert hit.reason == BlockReason.MEDICAL_ADVICE
 
 
 @pytest.mark.parametrize(

@@ -17,10 +17,11 @@ from app.constants.events import (
     EventType,
     FailureCode,
 )
+from app.constants.guardrail_checks import GuardrailCheckType
 from app.constants.guardrail_texts import BLOCK_TEXTS
 from app.db.chat_store import ChatStoreFactory
 from app.errors.llm_error import LlmError
-from app.guardrails.guardrail import Guardrail
+from app.guardrails.guardrail import Guardrail, GuardrailHit
 from app.providers.first_token_deadline import with_first_token_deadline
 from app.providers.llm_provider import LlmProvider, ProviderMessage
 from app.publishers.event_publisher import EventPublisher
@@ -28,15 +29,12 @@ from app.schemas.chat.chat_event_schema import ChatEvent
 from app.schemas.chat.send_message_schema import ChatContext
 from app.services.chat_service import ReplyJob
 from app.services.country_resolver import CountryResolver
+from app.services.guardrail_log_service import GuardrailLogService
 from app.services.suggestion_service import SuggestionService
 
 logger = structlog.get_logger()
 
 MODEL_FAILURES = (LlmError, httpx.HTTPError, TimeoutError, json.JSONDecodeError)
-
-
-def guardrail_outcome(blocked: BlockReason | None) -> str:
-    return 'failed' if blocked else 'passed'
 
 
 class ReplyService:
@@ -53,6 +51,7 @@ class ReplyService:
         self._provider = provider
         self._publisher = publisher
         self._guardrail = guardrail
+        self._guardrail_log = GuardrailLogService(open_store)
         self._country_resolver = CountryResolver(provider)
         self._suggestions = SuggestionService(provider, guardrail)
         self._fallback = fallback
@@ -66,7 +65,7 @@ class ReplyService:
         try:
             message_id, history = await self._begin(job)
             blocked = self._guardrail.check_user_text(self._last_user_text(history))
-            logger.info('guardrail_user_text', outcome=guardrail_outcome(blocked), reason=blocked)
+            await self._guardrail_log.record(GuardrailCheckType.USER_TEXT, blocked)
             used_fallback = False
             if blocked is None:
                 country = await self._country_resolver.country_for(job.context)
@@ -74,8 +73,9 @@ class ReplyService:
                 blocked, used_fallback = await self._answer(
                     job, context, message_id, history, sequence, parts
                 )
+                await self._guardrail_log.record(GuardrailCheckType.REPLY, blocked, used_fallback)
             if blocked is not None:
-                await self._block(job, message_id, sequence, blocked)
+                await self._block(job, message_id, sequence, blocked.reason)
                 return
             text = ''.join(parts)
             suggester = self._fallback_suggestions if used_fallback else self._suggestions
@@ -104,16 +104,16 @@ class ReplyService:
         history: list[ProviderMessage],
         sequence: Iterator[int],
         parts: list[str],
-    ) -> tuple[BlockReason | None, bool]:
+    ) -> tuple[GuardrailHit | None, bool]:
         if self._fallback is None:
             stream = self._provider.stream_reply(history, context)
-            return await self._checked(job, message_id, stream, sequence, parts, False), False
+            return await self._stream(job, message_id, stream, sequence, parts), False
         try:
             primary = with_first_token_deadline(
                 self._provider.stream_reply(history, context),
                 self._first_token_timeout,
             )
-            return await self._checked(job, message_id, primary, sequence, parts, False), False
+            return await self._stream(job, message_id, primary, sequence, parts), False
         except MODEL_FAILURES as error:
             logger.warning(
                 'reply_fallback',
@@ -125,27 +125,7 @@ class ReplyService:
         # `message.complete.text` replaces whatever the client showed.
         parts.clear()
         stream = self._fallback.stream_reply(history, context)
-        return await self._checked(job, message_id, stream, sequence, parts, True), True
-
-    async def _checked(
-        self,
-        job: ReplyJob,
-        message_id: UUID,
-        stream: AsyncIterator[str],
-        sequence: Iterator[int],
-        parts: list[str],
-        fallback_used: bool,
-    ) -> BlockReason | None:
-        """One log line per finished model reply, so blocked replies can be counted."""
-        blocked = await self._stream(job, message_id, stream, sequence, parts)
-        logger.info(
-            'guardrail_reply',
-            outcome=guardrail_outcome(blocked),
-            reason=blocked,
-            fallback_used=fallback_used,
-            chunks=len(parts),
-        )
-        return blocked
+        return await self._stream(job, message_id, stream, sequence, parts), True
 
     async def _stream(
         self,
@@ -154,7 +134,7 @@ class ReplyService:
         stream: AsyncIterator[str],
         sequence: Iterator[int],
         parts: list[str],
-    ) -> BlockReason | None:
+    ) -> GuardrailHit | None:
         async for chunk in stream:
             parts.append(chunk)
             blocked = self._guardrail.check_reply(''.join(parts))
