@@ -172,6 +172,18 @@ Decided by Bar, 2026-12-02. When `LLM_FALLBACK_PROVIDER` is set, a reply the mai
 - The quick-reply `suggestions` call uses the model that wrote the reply.
 - **What Node forwards:** `fallback_used` from the messages endpoint and from `message.complete.data`, so the client can show a note under the reply that the main model failed and a weaker one answered.
 
+## Guardrail logs
+
+Structured log lines of the chat service. They never hold the user's text or the reply.
+
+| Event | When | Fields |
+|---|---|---|
+| `guardrail_user_text` | once per user message, before the model is called | `outcome` (`passed` or `failed`), `reason` |
+| `guardrail_reply` | once per finished model reply | `outcome`, `reason`, `fallback_used`, `chunks` (streamed when it ended) |
+| `guardrail_rule_matched` | on every match, also in suggestions and summaries | `check` (`user_text` or `reply`), `rule` (our phrase or pattern) |
+
+`failed` means a keyword rule matched, so it includes harmless refusals such as "this is not a diagnosis"; `rule` shows which rule to fix. A bad reply that no rule catches is logged as `passed`.
+
 ## Errors
 
 Shape, for every non-2xx:

@@ -35,6 +35,10 @@ logger = structlog.get_logger()
 MODEL_FAILURES = (LlmError, httpx.HTTPError, TimeoutError, json.JSONDecodeError)
 
 
+def guardrail_outcome(blocked: BlockReason | None) -> str:
+    return 'failed' if blocked else 'passed'
+
+
 class ReplyService:
     def __init__(
         self,
@@ -62,6 +66,7 @@ class ReplyService:
         try:
             message_id, history = await self._begin(job)
             blocked = self._guardrail.check_user_text(self._last_user_text(history))
+            logger.info('guardrail_user_text', outcome=guardrail_outcome(blocked), reason=blocked)
             used_fallback = False
             if blocked is None:
                 country = await self._country_resolver.country_for(job.context)
@@ -102,13 +107,13 @@ class ReplyService:
     ) -> tuple[BlockReason | None, bool]:
         if self._fallback is None:
             stream = self._provider.stream_reply(history, context)
-            return await self._stream(job, message_id, stream, sequence, parts), False
+            return await self._checked(job, message_id, stream, sequence, parts, False), False
         try:
             primary = with_first_token_deadline(
                 self._provider.stream_reply(history, context),
                 self._first_token_timeout,
             )
-            return await self._stream(job, message_id, primary, sequence, parts), False
+            return await self._checked(job, message_id, primary, sequence, parts, False), False
         except MODEL_FAILURES as error:
             logger.warning(
                 'reply_fallback',
@@ -120,7 +125,27 @@ class ReplyService:
         # `message.complete.text` replaces whatever the client showed.
         parts.clear()
         stream = self._fallback.stream_reply(history, context)
-        return await self._stream(job, message_id, stream, sequence, parts), True
+        return await self._checked(job, message_id, stream, sequence, parts, True), True
+
+    async def _checked(
+        self,
+        job: ReplyJob,
+        message_id: UUID,
+        stream: AsyncIterator[str],
+        sequence: Iterator[int],
+        parts: list[str],
+        fallback_used: bool,
+    ) -> BlockReason | None:
+        """One log line per finished model reply, so blocked replies can be counted."""
+        blocked = await self._stream(job, message_id, stream, sequence, parts)
+        logger.info(
+            'guardrail_reply',
+            outcome=guardrail_outcome(blocked),
+            reason=blocked,
+            fallback_used=fallback_used,
+            chunks=len(parts),
+        )
+        return blocked
 
     async def _stream(
         self,

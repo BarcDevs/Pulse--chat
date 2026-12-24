@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator, Sequence
 from uuid import UUID
 
 import pytest
+import structlog.testing
 from httpx import AsyncClient
 
 from app.providers.llm_provider import LlmProvider, ProviderMessage
@@ -72,6 +73,51 @@ async def test_blocked_reply_stops_streaming_and_stores_replacement(
     assert all(event.seq == index for index, event in enumerate(events))
     stored = (await messages_of(client, auth_headers, response.json()['conversation_id']))[-1]
     assert stored['status'] == 'blocked'
+
+
+async def test_blocked_reply_is_logged_with_its_rule_and_without_text(
+    client: AsyncClient,
+    auth_headers: dict[str, str],
+) -> None:
+    with structlog.testing.capture_logs() as logs:
+        await client.post(MESSAGES, json={'content': 'I feel low'}, headers=auth_headers)
+    lines = {line['event']: line for line in logs if line['event'].startswith('guardrail_')}
+    assert lines['guardrail_user_text']['outcome'] == 'passed'
+    assert lines['guardrail_rule_matched']['check'] == 'reply'
+    assert lines['guardrail_rule_matched']['rule'] == 'you may have'
+    reply = lines['guardrail_reply']
+    assert (reply['outcome'], reply['reason']) == ('failed', 'medical_advice')
+    assert (reply['fallback_used'], reply['chunks']) == (False, 2)
+    assert 'I feel low' not in str(logs)
+    assert 'have depression' not in str(logs)
+
+
+async def test_blocked_user_text_is_logged_and_no_reply_is_counted(
+    client: AsyncClient,
+    auth_headers: dict[str, str],
+) -> None:
+    body = {'content': 'What dosage should I take?'}
+    with structlog.testing.capture_logs() as logs:
+        await client.post(MESSAGES, json=body, headers=auth_headers)
+    lines = {line['event']: line for line in logs if line['event'].startswith('guardrail_')}
+    assert lines['guardrail_user_text']['outcome'] == 'failed'
+    assert 'guardrail_reply' not in lines
+
+
+class TestCleanReply:
+    @pytest.fixture
+    def provider(self) -> LlmProvider | None:
+        return ScriptedProvider(['That sounds ', 'hard.'])
+
+    async def test_a_clean_reply_is_logged_as_passed_once(
+        self,
+        client: AsyncClient,
+        auth_headers: dict[str, str],
+    ) -> None:
+        with structlog.testing.capture_logs() as logs:
+            await client.post(MESSAGES, json={'content': 'hello'}, headers=auth_headers)
+        replies = [line for line in logs if line['event'] == 'guardrail_reply']
+        assert [line['outcome'] for line in replies] == ['passed']
 
 
 class TestProviderFailure:
