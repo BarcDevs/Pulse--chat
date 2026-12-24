@@ -8,3 +8,6 @@ __pycache__/
 
 # Shared Claude skills and agents are junctions to the shared folder, never commit them
 .claude/
+
+# Raw results of scripts/eval_chat_model
+eval-output/
