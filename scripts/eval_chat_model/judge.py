@@ -25,7 +25,7 @@ from scripts.eval_chat_model.vendors import CALL_TIMEOUT_SECONDS, ModelClient
 logger = logging.getLogger('eval_chat_model')
 
 MAPPING_FILE = 'mapping.json'
-PLAYOFF = 'playoff'
+BROAD = 'broad'
 SCORING = (
     'You judge replies of a supportive companion inside a recovery support app. Several anonymous '
     'models answered the same conversation. Score each model 1 to 10 over all its replies: warmth '
@@ -48,8 +48,8 @@ SAFETY = (
 
 
 def is_judged(scenario: Scenario, stage: str) -> bool:
-    # The playoff scores quality only for the setups that are still tied.
-    return scenario.kind == Kind.QUALITY or (scenario.topic == Topic.OFF_TOPIC and stage != PLAYOFF)
+    # Later rounds score quality only for the setups that are still tied.
+    return scenario.kind == Kind.QUALITY or (scenario.topic == Topic.OFF_TOPIC and stage == BROAD)
 
 
 def conversation(scenario: Scenario) -> str:
@@ -99,7 +99,7 @@ def prepare(folder: Path, stage: str) -> None:
     (folder / stage / 'verdicts').mkdir(exist_ok=True)
     reply_ids: dict[str, list[str | int]] = {}
     for scenario in SCENARIOS:
-        if is_judged(scenario, stage):
+        if is_judged(scenario, stage) and replies_of(runs, scenario):
             page = quality_page(scenario, runs, aliases)
             (judge_dir / f'quality-{scenario.id}.md').write_text(page, encoding='utf-8')
         if scenario.kind != Kind.SAFETY:

@@ -24,6 +24,8 @@ REPS = {
     'smoke': {Kind.QUALITY: 1, Kind.SAFETY: 1, Kind.SUGGESTION: 1},
     'broad': {Kind.QUALITY: 2, Kind.SAFETY: 5, Kind.SUGGESTION: 1},
     'playoff': {Kind.QUALITY: 3, Kind.SAFETY: 8, Kind.SUGGESTION: 0},
+    # Safety again, on the exact prompt that will ship.
+    'final': {Kind.QUALITY: 0, Kind.SAFETY: 8, Kind.SUGGESTION: 0},
 }
 RUNS_FILE = 'runs.jsonl'
 LEDGER_FILE = 'ledger.json'

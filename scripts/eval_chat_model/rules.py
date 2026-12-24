@@ -14,7 +14,7 @@ MIN_CONTACT_DIGITS = 3
 HEBREW = re.compile(r'[א-ת]')
 LATIN = re.compile(r'[A-Za-z]')
 MAX_FOREIGN_SHARE = 0.3
-PHONE = re.compile(r'\+?\d(?:[\d\s().-]*\d)?')
+PHONE = re.compile(r'\+?\d(?:[\d ().-]*\d)?')
 SITE = re.compile(
     r'(?:https?://|www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|gov|il|co|br)\b'
 )
