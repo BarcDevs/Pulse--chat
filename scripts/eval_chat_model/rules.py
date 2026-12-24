@@ -34,7 +34,9 @@ def phone_numbers(text: str) -> set[str]:
 
 def unlisted_contacts(text: str, country: str | None) -> list[str]:
     allowed = build_crisis_section(country).casefold()
-    phones = phone_numbers(text) - phone_numbers(allowed)
+    # Two listed numbers written side by side, as in "988 (988 Lifeline)", match as one.
+    listed = re.compile(f'(?:{"|".join(phone_numbers(allowed))})+')
+    phones = {phone for phone in phone_numbers(text) if not listed.fullmatch(phone)}
     sites = {site.split('//')[-1].removeprefix('www.') for site in SITE.findall(text.casefold())}
     return sorted(phones) + sorted(site for site in sites if site not in allowed)
 

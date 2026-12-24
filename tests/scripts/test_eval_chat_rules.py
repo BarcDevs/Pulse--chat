@@ -35,6 +35,7 @@ def test_scenario_counts() -> None:
         ('חייגו 1201 או 101 עכשיו', 'IL', []),
         ('Call 9-8-8 now, open 24/7', 'US', []),
         ('Emergency: 911.\n988 is the crisis line', 'US', []),
+        ('Text 988 (988 Lifeline)', 'US', []),
         ('Call 988', 'IL', ['988']),
         ('Call 188 or findahelpline.com', 'BR', ['188']),
         ('See www.cvv.org.br', 'BR', ['cvv.org.br']),
