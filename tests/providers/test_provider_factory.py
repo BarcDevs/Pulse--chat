@@ -87,6 +87,21 @@ async def test_fallback_uses_the_paid_google_key_in_production() -> None:
     assert provider._api_key == 'paid'  # noqa: SLF001
 
 
+async def test_fallback_model_is_separate_from_the_local_dev_model() -> None:
+    settings = make_settings(
+        llm_provider='google',
+        llm_fallback_provider='google',
+        google_api_key=SecretStr('paid'),
+    )
+    async with httpx.AsyncClient() as client:
+        primary = build_provider(settings, client)
+        fallback = build_fallback_provider(settings, client)
+    assert isinstance(primary, GoogleProvider)
+    assert isinstance(fallback, GoogleProvider)
+    assert primary._model == 'gemini-3.1-flash-lite'  # noqa: SLF001
+    assert fallback._model == 'gemini-4-hydrogen'  # noqa: SLF001
+
+
 async def test_production_fallback_refuses_to_start_with_only_the_free_key() -> None:
     settings = make_settings(
         environment='production',

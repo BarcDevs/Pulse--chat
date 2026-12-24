@@ -13,7 +13,7 @@ def test_openai_primary_with_google_fallback(settings: Settings) -> None:
     info = describe_models(configured)
     assert (info.primary.provider, info.primary.model) == ('openai', 'gpt-6.2-sol')
     assert info.fallback is not None
-    assert (info.fallback.provider, info.fallback.model) == ('google', configured.google_free_model)
+    assert (info.fallback.provider, info.fallback.model) == ('google', 'gemini-4-hydrogen')
 
 
 def test_google_primary_without_fallback(settings: Settings) -> None:

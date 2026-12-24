@@ -49,6 +49,23 @@ async def test_streams_text_and_sends_expected_request() -> None:
     assert 'Pulse' in sent['systemInstruction']['parts'][0]['text']
 
 
+async def test_sends_the_thinking_level_when_set() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=sse_body(candidate('ok', 'STOP')))
+
+    async with mock_client(handler) as client:
+        provider = GoogleProvider(client, 'g-key', 'gemini-4-hydrogen', 2000, 0.7, 'low')
+        await provider.complete('system', 'hi')
+    assert json.loads(seen[0].content)['generationConfig'] == {
+        'maxOutputTokens': 2000,
+        'temperature': 0.7,
+        'thinkingConfig': {'thinkingLevel': 'low'},
+    }
+
+
 async def test_max_tokens_raises() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=sse_body(candidate('cut', 'MAX_TOKENS')))
