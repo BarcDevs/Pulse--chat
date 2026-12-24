@@ -18,7 +18,7 @@ HISTORY = [
 
 
 def make_provider(client: httpx.AsyncClient) -> OpenAiProvider:
-    return OpenAiProvider(client, 'sk-test', 'gpt-6.1-sol', 'https://api.test/v1', 1000)
+    return OpenAiProvider(client, 'sk-test', 'gpt-6.1-sol', 'https://api.test/v1', 1000, 'low')
 
 
 def chunk(text: str | None = None, finish: str | None = None) -> dict[str, object]:
@@ -47,6 +47,7 @@ async def test_streams_text_chunks_and_sends_expected_request() -> None:
     assert sent['model'] == 'gpt-6.1-sol'
     assert sent['stream'] is True
     assert sent['max_completion_tokens'] == 1000
+    assert sent['reasoning_effort'] == 'low'
     assert [item['role'] for item in sent['messages']] == ['system', 'user', 'assistant', 'user']
     assert sent['messages'][-1]['content'] == 'how are you'
 
