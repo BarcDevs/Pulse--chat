@@ -17,6 +17,7 @@ from app.repositories.guardrail_check_repository import GuardrailCount
 from app.schemas.chat.guardrail_stats_schema import (
     GuardrailRuleCount,
     GuardrailStatsOut,
+    GuardrailSuspicionCount,
     GuardrailTotals,
 )
 
@@ -34,6 +35,7 @@ class GuardrailLogService:
         check_type: GuardrailCheckType,
         hit: GuardrailHit | None,
         fallback_used: bool = False,
+        suspicion: int | None = None,
     ) -> None:
         outcome = GuardrailOutcome.FAILED if hit else GuardrailOutcome.PASSED
         rule = hit.rule[:MAX_RULE_LENGTH] if hit else None
@@ -43,6 +45,7 @@ class GuardrailLogService:
             outcome=outcome,
             rule=rule,
             fallback_used=fallback_used,
+            suspicion=suspicion,
         )
         try:
             async with self._open_store() as store:
@@ -53,6 +56,7 @@ class GuardrailLogService:
                         outcome=outcome,
                         rule=rule,
                         fallback_used=fallback_used,
+                        suspicion=suspicion,
                     )
                 )
                 await store.commit()
@@ -74,6 +78,7 @@ class GuardrailLogService:
             reply=self._totals(replies),
             fallback_reply=self._totals(item for item in replies if item.fallback_used),
             rules=self._rules(counts),
+            passed_reply_suspicion=self._suspicion(replies),
         )
 
     def _totals(self, counts: Iterable[GuardrailCount]) -> GuardrailTotals:
@@ -84,6 +89,16 @@ class GuardrailLogService:
             passed=by_outcome[GuardrailOutcome.PASSED],
             failed=by_outcome[GuardrailOutcome.FAILED],
         )
+
+    def _suspicion(self, replies: Iterable[GuardrailCount]) -> list[GuardrailSuspicionCount]:
+        by_score: Counter[int] = Counter()
+        for item in replies:
+            if item.suspicion is not None:
+                by_score[item.suspicion] += item.count
+        return [
+            GuardrailSuspicionCount(score=score, count=count)
+            for score, count in sorted(by_score.items())
+        ]
 
     def _rules(self, counts: Iterable[GuardrailCount]) -> list[GuardrailRuleCount]:
         by_rule: Counter[tuple[str, str]] = Counter()

@@ -14,6 +14,11 @@ class GuardrailRuleCount(BaseModel):
     count: int
 
 
+class GuardrailSuspicionCount(BaseModel):
+    score: int
+    count: int
+
+
 class GuardrailStatsOut(BaseModel):
     since: date
     user_text: GuardrailTotals
@@ -21,3 +26,5 @@ class GuardrailStatsOut(BaseModel):
     reply: GuardrailTotals
     fallback_reply: GuardrailTotals
     rules: list[GuardrailRuleCount]
+    # Replies that passed, by suspicion score (0 to 3). High means worth a look, not wrong.
+    passed_reply_suspicion: list[GuardrailSuspicionCount]

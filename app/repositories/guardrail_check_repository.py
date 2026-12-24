@@ -14,6 +14,7 @@ class GuardrailCount:
     outcome: str
     rule: str | None
     fallback_used: bool
+    suspicion: int | None
     count: int
 
 
@@ -30,6 +31,7 @@ class GuardrailCheckRepository:
             GuardrailCheck.outcome,
             GuardrailCheck.rule,
             GuardrailCheck.fallback_used,
+            GuardrailCheck.suspicion,
         )
         rows = await self._session.execute(
             select(*groups, func.count()).where(GuardrailCheck.day >= first_day).group_by(*groups)

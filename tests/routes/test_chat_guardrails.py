@@ -102,6 +102,7 @@ async def test_blocked_reply_is_counted_with_its_rule_and_logged_without_text(
     assert stats['reply'] == {'passed': 0, 'failed': 1}
     assert stats['fallback_reply'] == {'passed': 0, 'failed': 0}
     assert stats['rules'] == [{'check_type': 'reply', 'rule': 'you may have', 'count': 1}]
+    assert stats['passed_reply_suspicion'] == []
 
 
 async def test_blocked_user_text_counts_no_reply(
@@ -150,6 +151,7 @@ class TestCleanReply:
         stats = await stats_of(client, auth_headers)
         assert stats['reply'] == {'passed': 1, 'failed': 0}
         assert stats['rules'] == []
+        assert stats['passed_reply_suspicion'] == [{'score': 0, 'count': 1}]
 
 
 class TestProviderFailure:
