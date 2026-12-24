@@ -5,8 +5,9 @@
 Result and method: `docs/CHAT-MODEL-AUDIT.md`. Not in production yet, needs the owner's approval.
 
 1. Primary: send `reasoning_effort: low` with `gpt-6.2-sol`.
-2. Fallback: `gemini-4-hydrogen` instead of `gemini-3.1-flash-lite`, with thinking level `low` and an output cap above 1430 tokens (2000).
-3. Deploy the crisis rule of `app/constants/prompt.py` together with it.
+2. Fallback: `gemini-4-hydrogen` instead of `gemini-3.1-flash-lite`, with thinking level `low` and an output cap of 2000 (the longest reply used 1430). Give the fallback its own model setting: today it reads `google_free_model`, which local development uses with the free key. The cap is shared by both providers, so decide whether 2000 applies to both.
+3. Deploy the crisis rule of `app/constants/prompt.py` with it or before it. It passed on today's production setup of `gpt-6.2-sol` too.
+4. Record the switch in `decisions/ai-provider.md` (the choice itself is in `pulse--client/decisions/ai.md`, 24/12/2026) and update the model line in `CLAUDE.md`.
 
 ## Guardrail test set (after the model audit is complete)
 
