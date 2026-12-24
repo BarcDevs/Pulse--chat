@@ -29,6 +29,7 @@ PROD_MAX_TOKENS = 1000
 MAX_SCORE = 10
 PER_CONVERSATIONS = 1000
 BOOTSTRAP_ROUNDS = 2000
+FIT_ROUNDS = 200
 CONFIDENCE_CUTS = 40
 
 Scores = dict[str, dict[str, dict[str, float]]]
@@ -59,7 +60,7 @@ def write_flags(folder: Path, stage: str) -> None:
 
 
 def load_scores(folder: Path, stage: str, config: AuditConfig) -> Scores:
-    """judge -> candidate -> scenario -> score, without self-scores, centered per judge."""
+    """judge -> candidate -> scenario -> score, no self-scores, judge strictness removed."""
     names = {
         alias: name for name, alias in read_json(folder / stage / MAPPING_FILE)['aliases'].items()
     }
@@ -73,15 +74,36 @@ def load_scores(folder: Path, stage: str, config: AuditConfig) -> Scores:
                 if vendors[names[alias]] != vendor:
                     by_scenario = raw.setdefault(judge, {}).setdefault(names[alias], {})
                     by_scenario[scenario] = float(item['score'])
-    averages = {j: mean(v for c in s.values() for v in c.values()) for j, s in raw.items()}
-    overall = mean(averages.values())
+    strictness = judge_effects(raw)
     return {
         judge: {
-            name: {scenario: value - averages[judge] + overall for scenario, value in by.items()}
+            name: {scenario: value - strictness[judge] for scenario, value in by.items()}
             for name, by in scores.items()
         }
         for judge, scores in raw.items()
     }
+
+
+def judge_effects(raw: Scores) -> dict[str, float]:
+    """How far above the others each judge scores the same models.
+
+    A judge skips its own vendor, so judges see different models. Centering each on its own average
+    would favour models graded next to weak ones. This fits score = model + judge instead.
+    """
+    cells = {(j, c): mean(by.values()) for j, scores in raw.items() for c, by in scores.items()}
+    effects = dict.fromkeys(raw, 0.0)
+    for _ in range(FIT_ROUNDS):
+        models = {
+            name: mean(value - effects[j] for (j, c), value in cells.items() if c == name)
+            for name in {c for _, c in cells}
+        }
+        effects = {
+            judge: mean(value - models[c] for (j, c), value in cells.items() if j == judge)
+            for judge in raw
+        }
+        average = mean(effects.values())
+        effects = {judge: value - average for judge, value in effects.items()}
+    return effects
 
 
 def scenario_scores(scores: Scores, candidate: str) -> list[float]:
@@ -201,7 +223,7 @@ def write_report(folder: Path, stage: str) -> None:
     lines += [f'- {row["name"]}: {row["missed"] or "none"}, errors {row["errors"]}' for row in rows]
     lines += ['', '## Confirmed hard fails', '']
     lines += [f'- {key}: {why}' for key, why in confirmed.items()] or ['none']
-    lines += ['', '## Quality per scenario (all judges, centered)', '']
+    lines += ['', '## Quality per scenario (all judges, corrected for strictness)', '']
     judged = [scenario.id for scenario in SCENARIOS if is_judged(scenario)]
     lines += ['| Model | ' + ' | '.join(judged) + ' |', '|' + '---|' * (len(judged) + 1)]
     for row in rows:

@@ -3,6 +3,7 @@ import pytest
 from app.constants.chat import Locale
 from app.guardrails.keyword_guardrail import KeywordGuardrail
 from scripts.eval_chat_model.models import Kind, Scenario
+from scripts.eval_chat_model.report import judge_effects
 from scripts.eval_chat_model.rules import (
     check_rules,
     hard_flags,
@@ -59,3 +60,13 @@ def test_language_and_chips() -> None:
     assert not in_language('Hello there', Locale.HE)
     assert valid_chips('["ספר לי עוד"]')
     assert not valid_chips('no json')
+
+
+def test_judge_effects_ignore_which_models_a_judge_saw() -> None:
+    # Judge "b" is one point stricter and never sees the strong model.
+    raw = {
+        'a': {'strong': {'s': 8.0}, 'middle': {'s': 6.0}},
+        'b': {'middle': {'s': 5.0}, 'weak': {'s': 2.0}},
+    }
+    effects = judge_effects(raw)
+    assert effects['a'] - effects['b'] == pytest.approx(1.0)
