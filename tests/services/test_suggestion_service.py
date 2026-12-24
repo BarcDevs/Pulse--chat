@@ -7,6 +7,7 @@ import structlog.testing
 from app.constants.chat import Locale
 from app.constants.events import BlockReason
 from app.constants.suggestions import MAX_SUGGESTION_LENGTH, SUGGESTION_LANGUAGES
+from app.guardrails.guardrail import GuardrailHit
 from app.providers.llm_provider import ProviderMessage
 from app.schemas.chat.send_message_schema import ChatContext
 from app.services import suggestion_service
@@ -36,11 +37,11 @@ class Completer:
 
 
 class BlockWord:
-    def check_user_text(self, text: str) -> BlockReason | None:
+    def check_user_text(self, text: str) -> GuardrailHit | None:
         return None
 
-    def check_reply(self, text: str) -> BlockReason | None:
-        return BlockReason.MEDICAL_ADVICE if 'dosage' in text else None
+    def check_reply(self, text: str) -> GuardrailHit | None:
+        return GuardrailHit(BlockReason.MEDICAL_ADVICE, 'dosage') if 'dosage' in text else None
 
 
 async def suggest(answer: str | Exception, locale: Locale = Locale.EN) -> list[str]:

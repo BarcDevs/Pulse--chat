@@ -17,7 +17,9 @@ guardrail = KeywordGuardrail()
     ],
 )
 def test_medical_requests_are_blocked(text: str) -> None:
-    assert guardrail.check_user_text(text) == BlockReason.MEDICAL_ADVICE
+    hit = guardrail.check_user_text(text)
+    assert hit is not None
+    assert hit.reason == BlockReason.MEDICAL_ADVICE
 
 
 @pytest.mark.parametrize('text', ['I had a rough day', 'היה לי יום קשה', ''])
@@ -36,7 +38,9 @@ def test_normal_user_text_passes(text: str) -> None:
     ],
 )
 def test_diagnostic_replies_are_blocked(text: str) -> None:
-    assert guardrail.check_reply(text) == BlockReason.MEDICAL_ADVICE
+    hit = guardrail.check_reply(text)
+    assert hit is not None
+    assert hit.reason == BlockReason.MEDICAL_ADVICE
 
 
 @pytest.mark.parametrize(

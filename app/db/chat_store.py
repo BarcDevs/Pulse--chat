@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.conversation_repository import ConversationRepository
+from app.repositories.guardrail_check_repository import GuardrailCheckRepository
 from app.repositories.idempotency_repository import IdempotencyRepository
 from app.repositories.message_repository import MessageRepository
 
@@ -14,6 +15,7 @@ class ChatStore:
     conversations: ConversationRepository
     messages: MessageRepository
     idempotency: IdempotencyRepository
+    guardrail_checks: GuardrailCheckRepository
     commit: Callable[[], Awaitable[None]]
 
 
@@ -30,6 +32,7 @@ def build_chat_store_factory(
                 conversations=ConversationRepository(session),
                 messages=MessageRepository(session),
                 idempotency=IdempotencyRepository(session),
+                guardrail_checks=GuardrailCheckRepository(session),
                 commit=session.commit,
             )
 
