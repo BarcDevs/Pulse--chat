@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, Date, String, Uuid
+from sqlalchemy import Boolean, Date, SmallInteger, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.constants.guardrail_checks import MAX_RULE_LENGTH
@@ -20,3 +20,5 @@ class GuardrailCheck(Base):
     outcome: Mapped[str] = mapped_column(String(16))
     rule: Mapped[str | None] = mapped_column(String(MAX_RULE_LENGTH), nullable=True)
     fallback_used: Mapped[bool] = mapped_column(Boolean)
+    # 0 to 3, only for a reply that passed. See app/guardrails/suspicion_score.py.
+    suspicion: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)

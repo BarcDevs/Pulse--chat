@@ -216,6 +216,13 @@
           "fallback_reply": {
             "$ref": "#/components/schemas/GuardrailTotals"
           },
+          "passed_reply_suspicion": {
+            "items": {
+              "$ref": "#/components/schemas/GuardrailSuspicionCount"
+            },
+            "title": "Passed Reply Suspicion",
+            "type": "array"
+          },
           "reply": {
             "$ref": "#/components/schemas/GuardrailTotals"
           },
@@ -240,9 +247,28 @@
           "user_text",
           "reply",
           "fallback_reply",
-          "rules"
+          "rules",
+          "passed_reply_suspicion"
         ],
         "title": "GuardrailStatsOut",
+        "type": "object"
+      },
+      "GuardrailSuspicionCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "count"
+        ],
+        "title": "GuardrailSuspicionCount",
         "type": "object"
       },
       "GuardrailTotals": {

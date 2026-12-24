@@ -22,6 +22,7 @@ from app.constants.guardrail_texts import BLOCK_TEXTS
 from app.db.chat_store import ChatStoreFactory
 from app.errors.llm_error import LlmError
 from app.guardrails.guardrail import Guardrail, GuardrailHit
+from app.guardrails.suspicion_score import suspicion_score
 from app.providers.first_token_deadline import with_first_token_deadline
 from app.providers.llm_provider import LlmProvider, ProviderMessage
 from app.publishers.event_publisher import EventPublisher
@@ -73,7 +74,14 @@ class ReplyService:
                 blocked, used_fallback = await self._answer(
                     job, context, message_id, history, sequence, parts
                 )
-                await self._guardrail_log.record(GuardrailCheckType.REPLY, blocked, used_fallback)
+                await self._guardrail_log.record(
+                    GuardrailCheckType.REPLY,
+                    blocked,
+                    used_fallback,
+                    None
+                    if blocked
+                    else suspicion_score(self._last_user_text(history), ''.join(parts)),
+                )
             if blocked is not None:
                 await self._block(job, message_id, sequence, blocked.reason)
                 return

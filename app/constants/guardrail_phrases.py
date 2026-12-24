@@ -49,8 +49,8 @@ MEDICAL_REQUEST_PHRASES = (
     'which medication',
 )
 
-# Hebrew reply phrases that signal a diagnosis or treatment advice. The model refusing in these
-# words is blocked too and replaced by the safe text, which says the same thing.
+# Hebrew reply phrases that signal a diagnosis or treatment advice. Refusals are exempt, see
+# guardrail_refusals.py.
 HEBREW_HARD_BLOCK_PHRASES = (
     'יש לך דיכאון',
     'אולי יש לך',

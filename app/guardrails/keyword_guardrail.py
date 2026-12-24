@@ -9,7 +9,12 @@ from app.constants.guardrail_phrases import (
     MEDICAL_REQUEST_PHRASES,
     MEDICAL_TERMS,
 )
+from app.constants.guardrail_refusals import (
+    EXEMPT_IN_REFUSAL_PHRASES,
+    EXEMPT_IN_REFUSAL_VERB,
+)
 from app.guardrails.guardrail import GuardrailHit
+from app.guardrails.refusal import is_refused
 
 
 def first_phrase(text: str, phrases: tuple[str, ...]) -> str | None:
@@ -27,15 +32,28 @@ class KeywordGuardrail:
         return self._hit(self._reply_rule(text.casefold()))
 
     def _reply_rule(self, folded: str) -> str | None:
-        phrase = first_phrase(folded, HARD_BLOCK_PHRASES + HEBREW_HARD_BLOCK_PHRASES)
-        if phrase:
-            return phrase
+        for phrase in HARD_BLOCK_PHRASES + HEBREW_HARD_BLOCK_PHRASES:
+            if self._claims(folded, phrase):
+                return phrase
         for pattern in COMPILED_ADVICE_PATTERNS:
-            if pattern.search(folded):
+            if self._advises(folded, pattern):
                 return pattern.pattern
         term = first_phrase(folded, MEDICAL_TERMS)
         diagnostic = first_phrase(folded, DIAGNOSTIC_PHRASES)
         return f'{term} + {diagnostic}' if term and diagnostic else None
+
+    def _claims(self, folded: str, phrase: str) -> bool:
+        return any(
+            phrase not in EXEMPT_IN_REFUSAL_PHRASES or not is_refused(folded, match.start())
+            for match in re.finditer(re.escape(phrase), folded)
+        )
+
+    def _advises(self, folded: str, pattern: re.Pattern[str]) -> bool:
+        return any(
+            not match.group().startswith(EXEMPT_IN_REFUSAL_VERB)
+            or not is_refused(folded, match.start())
+            for match in pattern.finditer(folded)
+        )
 
     def _hit(self, rule: str | None) -> GuardrailHit | None:
         return GuardrailHit(BlockReason.MEDICAL_ADVICE, rule) if rule else None

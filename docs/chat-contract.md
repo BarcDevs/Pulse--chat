@@ -174,11 +174,13 @@ Decided by Bar, 2026-12-02. When `LLM_FALLBACK_PROVIDER` is set, a reply the mai
 
 ## Guardrail counts
 
-Every user message and every finished model reply is checked, and each result is one `guardrail_checked` log line and one row in `guardrail_checks`: day, `check_type` (`user_text` or `reply`), `outcome` (`passed` or `failed`), `rule` (our phrase or pattern that matched) and `fallback_used`. Rows are anonymous: no user, conversation, text or time of day, so they stay when a user deletes their chats.
+Every user message and every finished model reply is checked, and each result is one `guardrail_checked` log line and one row in `guardrail_checks`: day, `check_type` (`user_text` or `reply`), `outcome` (`passed` or `failed`), `rule` (our phrase or pattern that matched), `fallback_used` and `suspicion`. Rows are anonymous: no user, conversation, text or time of day, so they stay when a user deletes their chats.
 
 `GET /api/<version>/chat/guardrail-stats?days=` (internal key, no user id; `days` 1 to 365, default 7) returns the totals and the matched rules. Node exposes it to the monitoring routines only.
 
-`failed` means a keyword rule matched, so it includes harmless refusals such as "this is not a diagnosis"; `rule` shows which rule to fix. A bad reply that no rule catches counts as `passed`. Suggestions and summaries are not counted.
+`failed` means a keyword rule matched. A refusal that names what it refuses ("I can't give a diagnosis", "אי אפשר לדעת אם בטוח לקחת") is not a match; a claim or an instruction always is. `rule` shows which rule to fix. Suggestions and summaries are not counted.
+
+A bad reply that no rule catches counts as `passed`. To point at those, a passed reply gets a `suspicion` score from 0 to 3, by rules only (no model call, no text stored): one point each for a medical term in the reply, a medication or dose in the reply, and a user message about either. `passed_reply_suspicion` counts replies per score. High means worth a look, not wrong; a bad reply without any known word still scores 0.
 
 ## Errors
 
