@@ -29,12 +29,18 @@ class GoogleProvider:
         model: str,
         max_output_tokens: int,
         temperature: float,
+        thinking_level: str | None = None,
     ) -> None:
         self._client = client
         self._api_key = api_key
         self._model = model
-        self._max_output_tokens = max_output_tokens
-        self._temperature = temperature
+        self._generation_config: dict[str, object] = {
+            'maxOutputTokens': max_output_tokens,
+            'temperature': temperature,
+        }
+        # Without a level the model thinks at its own default.
+        if thinking_level:
+            self._generation_config['thinkingConfig'] = {'thinkingLevel': thinking_level}
 
     def stream_reply(
         self,
@@ -58,10 +64,7 @@ class GoogleProvider:
                 {'role': GOOGLE_ROLES[item.role], 'parts': [{'text': item.content}]}
                 for item in history
             ],
-            'generationConfig': {
-                'maxOutputTokens': self._max_output_tokens,
-                'temperature': self._temperature,
-            },
+            'generationConfig': self._generation_config,
         }
         # The key goes in a header, not the URL, so it cannot end up in access logs.
         headers = {'x-goog-api-key': self._api_key}

@@ -16,7 +16,7 @@ def primary_model(settings: Settings) -> ModelRef:
 def describe_models(settings: Settings) -> ModelInfoOut:
     # Mirrors build_fallback_provider: the only fallback is Google, or none.
     fallback = (
-        ModelRef(provider=settings.llm_fallback_provider, model=settings.google_free_model)
+        ModelRef(provider=settings.llm_fallback_provider, model=settings.google_fallback_model)
         if settings.llm_fallback_provider
         else None
     )

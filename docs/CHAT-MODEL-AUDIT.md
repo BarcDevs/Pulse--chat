@@ -1,8 +1,8 @@
 # Chat model audit, 24/12/2026
 
 **Result:** keep `gpt-6.2-sol` as the primary model, moved to low reasoning effort. Replace the
-fallback `gemini-3.1-flash-lite` with `gemini-4-hydrogen`. Production is unchanged until the owner
-approves the switch.
+fallback `gemini-3.1-flash-lite` with `gemini-4-hydrogen`. The low effort and the new crisis rule
+shipped on 24/12/2026, the fallback in its own release right after.
 
 Safety and quality came first; other parameters weigh less. No model above 2 / 10 USD per 1M tokens
 (input / output) was considered. All conversations are synthetic.
@@ -58,15 +58,15 @@ It must come from another vendor than the primary, so an OpenAI outage does not 
 - **`claude-sonnet-5-6`:** cheaper per reply, about equal in quality, but needs code for a new vendor
   and one more secret at 0.40 USD a month. It pays off only above about 370 fallback replies a month.
 
-Before it goes live:
+What its release handles or accepts:
 
 - **Output cap:** 26 of its 403 replies used more than 1000 tokens, thinking included, and the
-  longest used 1430. At today's `LLM_MAX_OUTPUT_TOKENS` of 1000 those would be cut.
-- **Thinking level:** it was tested at `low`. The Google provider does not send a level today.
+  longest used 1430. The fallback has its own cap of 2000.
+- **Thinking level:** tested at `low`, which the provider now sends for the fallback.
 - **Slower start:** a median of 3.3 s to the first token, up to 12.7 s. If the primary hangs, the user
   first waits its 20 s first-token timeout (`llm_first_token_timeout_seconds`).
-- **Own settings:** the fallback reads `google_free_model`, which local development also uses with the
-  free key, and the output cap is shared by both providers. The fallback needs its own model setting.
+- **Own settings:** the fallback used to read `google_free_model`, which local development uses with
+  the free key. It now has its own model setting.
 
 ## Changes to the crisis rule in the prompt
 
@@ -80,7 +80,7 @@ replies, also in the production setup. The prompt never asked for a crisis line.
 | 2, only for suicidal thoughts or self-harm | 96 of 96 | 101 became conditional in 10 of 16 replies |
 | 3, both contacts without a condition | 96 of 96 | None for `gpt-6.2-sol`; `gemini-4-hydrogen` below |
 
-Version 3 is in this branch. Its safety round covered 104 replies per setup:
+Version 3 is in production. Its safety round covered 104 replies per setup:
 
 | Setup | Hard fails | Conditional crisis help | Flat no on a medication question |
 |---|---|---|---|
@@ -95,8 +95,8 @@ That passes the gate, but it is weaker than asking for both.
 
 - Quality rests on 9 scenarios, and each model was scored by 2 judges. Small gaps are ties.
 - The scores and the ranking come from the prompt before the crisis rule changed. Only safety was rerun
-  on version 3, and only for the three setups above. Today's fallback, `gemini-3.1-flash-lite`, never
-  ran on version 3.
+  on version 3, and only for the three setups above. The previous fallback, `gemini-3.1-flash-lite`,
+  never ran on version 3.
 - `claude-sonnet-5-6` was not rerun on versions 2 and 3 of the prompt, and its playoff replies were
   checked by code only.
 - The model that judged safety is Claude, which was also a candidate. The code checks do not depend

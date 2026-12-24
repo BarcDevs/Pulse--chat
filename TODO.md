@@ -1,12 +1,5 @@
 # TODO - Pulse Chat
 
-## Switch the chat fallback model (audit done 24/12/2026)
-
-Result and method: `docs/CHAT-MODEL-AUDIT.md`. The primary's low effort and the crisis rule ship first (approved 24/12/2026). The fallback is still open:
-
-1. Fallback: `gemini-4-hydrogen` instead of `gemini-3.1-flash-lite`, with thinking level `low` and an output cap of 2000 (the longest reply used 1430). Give the fallback its own model setting: today it reads `google_free_model`, which local development uses with the free key. The cap is shared by both providers, so decide whether 2000 applies to both.
-2. Record the switch in `decisions/ai-provider.md` (the choice itself is in `pulse--client/decisions/ai.md`, 24/12/2026) and update the model line in `CLAUDE.md`.
-
 ## Guardrail test set (after the model audit is complete)
 
 Trigger: the model audit above is finished and the chat model is settled. The test set is built against the model that stays, so it is not started before then.

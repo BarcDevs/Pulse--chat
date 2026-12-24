@@ -51,9 +51,14 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 1000
     llm_temperature: float = 0.7
     llm_timeout_seconds: float = 60.0
-    # Empty means no fallback. In production it is 'google': gemini-3.1-flash-lite with the regular
-    # key, like the server's fallbackOrder. The first-token timeout only applies with a fallback.
+    # Empty means no fallback. In production it is 'google' with the regular key. The first-token
+    # timeout only applies with a fallback.
     llm_fallback_provider: LlmFallbackName = ''
+    google_fallback_model: str = 'gemini-4-hydrogen'
+    google_fallback_thinking_level: str = 'low'
+    # Thinking counts against the cap: this model used up to 1430 tokens for one short reply
+    # (docs/CHAT-MODEL-AUDIT.md).
+    llm_fallback_max_output_tokens: int = 2000
     llm_first_token_timeout_seconds: float = 20.0
 
     rate_limit_messages: int = DEFAULT_RATE_LIMIT_MESSAGES

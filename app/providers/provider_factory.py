@@ -31,9 +31,10 @@ def build_fallback_provider(settings: Settings, client: httpx.AsyncClient) -> Ll
     return GoogleProvider(
         client,
         api_key,
-        settings.google_free_model,
-        settings.llm_max_output_tokens,
+        settings.google_fallback_model,
+        settings.llm_fallback_max_output_tokens,
         settings.llm_temperature,
+        settings.google_fallback_thinking_level,
     )
 
 
