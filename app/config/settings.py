@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     llm_provider: LlmProviderName = 'google'
     openai_api_key: SecretStr | None = None
     openai_model: str = 'gpt-6.2-sol'
+    # Same quality as the default effort, cheaper and with fewer slow starts
+    # (docs/CHAT-MODEL-AUDIT.md).
+    openai_reasoning_effort: str = 'low'
     openai_base_url: str = 'https://api.openai.com/v1'
     google_api_key: SecretStr | None = None
     google_free_api_key: SecretStr | None = None

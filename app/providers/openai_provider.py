@@ -24,12 +24,14 @@ class OpenAiProvider:
         model: str,
         base_url: str,
         max_output_tokens: int,
+        reasoning_effort: str,
     ) -> None:
         self._client = client
         self._api_key = api_key
         self._model = model
         self._base_url = base_url
         self._max_output_tokens = max_output_tokens
+        self._reasoning_effort = reasoning_effort
 
     def stream_reply(
         self,
@@ -54,6 +56,7 @@ class OpenAiProvider:
             'messages': messages,
             'stream': True,
             'max_completion_tokens': self._max_output_tokens,
+            'reasoning_effort': self._reasoning_effort,
         }
         headers = {'Authorization': f'Bearer {self._api_key}'}
         url = f'{self._base_url}/chat/completions'

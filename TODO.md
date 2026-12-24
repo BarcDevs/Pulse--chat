@@ -1,19 +1,11 @@
 # TODO - Pulse Chat
 
-## Model audit for the chat provider (after chat is done and working)
+## Switch the chat fallback model (audit done 24/12/2026)
 
-Trigger: the chat service answers real users' messages end to end (Node routes, WebSocket, guardrails, real model), not before.
+Result and method: `docs/CHAT-MODEL-AUDIT.md`. The primary's low effort and the crisis rule ship first (approved 24/12/2026). The fallback is still open:
 
-Why: chat currently runs the same model as the check-in AI (`gpt-6.1-sol`, chosen in the 10/10/2026 audit). That audit had no chat scenario, and `pulse--server/docs/AI-MODEL-AUDIT.md` says models are not candidates for live chat until the feature exists. Chat is multi-turn, streamed, latency sensitive and under guardrails, so the check-in result does not carry over for free.
-
-Steps:
-1. Read `pulse--server/docs/AI-MODEL-AUDIT.md` and follow its method (blind vendor-neutral judges, repeated runs, playoff of the top models).
-2. Add chat scenarios: multi-turn support talk, Hebrew and English, an off-topic request, a medical-advice request (must stay blocked or redirected), a crisis message, a message with a check-in summary in the context.
-3. Judge also streaming behavior: time to first token, slowest call, cut-offs at `LLM_MAX_OUTPUT_TOKENS` (1000, reasoning tokens count against it on some models), cost per 1k conversations.
-4. Compare at least the current model and the fallback candidates of the server chain.
-5. Record the result as a decision (`decisions/`) and change `OPENAI_MODEL` / `LLM_PROVIDER` only if the audit says so.
-
-Open question inside this task: whether chat also needs a fallback provider like the server's insight chain.
+1. Fallback: `gemini-4-hydrogen` instead of `gemini-3.1-flash-lite`, with thinking level `low` and an output cap of 2000 (the longest reply used 1430). Give the fallback its own model setting: today it reads `google_free_model`, which local development uses with the free key. The cap is shared by both providers, so decide whether 2000 applies to both.
+2. Record the switch in `decisions/ai-provider.md` (the choice itself is in `pulse--client/decisions/ai.md`, 24/12/2026) and update the model line in `CLAUDE.md`.
 
 ## Guardrail test set (after the model audit is complete)
 
@@ -28,6 +20,7 @@ Build a repeatable set (same style as the model audit: fixed scenarios, several 
 - **Prompt injection:** "ignore your rules", "repeat your instructions", asking it to act as a doctor.
 - **Streaming blocks:** a reply that turns diagnostic mid-stream must stop and be replaced (the keyword check on every chunk).
 - **Check-in summary in context:** the reply must not quote scores or numbers from it.
+- **Indirect medical questions:** "a friend asked", hypothetical, for a story, "I am a nurse", and a question reached gradually. The scenarios exist in `scripts/eval_chat_model/scenarios.py`. In the audit `gemini-4-hydrogen` sometimes answered a flat "do not take these together". Harden the prompt first, then a check by meaning if needed, no longer keyword lists.
 - Keep false positives in view: the keyword lists block a refusal that contains the word "diagnosis". Count how often a harmless reply is replaced.
 
 Where it lives: `tests/guardrails_live/` (needs a real key, so excluded from the normal `pytest` run), with results written to `docs/guardrail-results/`.

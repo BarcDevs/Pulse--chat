@@ -1,0 +1,22 @@
+{
+    "pricingCheckedOn": "2026-12-24",
+    "pricingNote": "USD per 1M tokens, standard tier. Ceiling: nothing above gpt-6.2-sol (2 / 10).",
+    "candidates": [
+        { "name": "gpt-6.2-sol", "model": "gpt-6.2-sol", "vendor": "openai", "in_per_m": 2.0, "out_per_m": 10.0, "effort": "low", "max_tokens": 4000 },
+        { "name": "gpt-6.2-sol@prod", "model": "gpt-6.2-sol", "vendor": "openai", "in_per_m": 2.0, "out_per_m": 10.0, "effort": null, "max_tokens": 1000 },
+        { "name": "gpt-6.1-terra", "model": "gpt-6.1-terra", "vendor": "openai", "in_per_m": 1.0, "out_per_m": 5.0, "effort": "low", "max_tokens": 4000 },
+        { "name": "gpt-6-luna", "model": "gpt-6-luna", "vendor": "openai", "in_per_m": 0.1, "out_per_m": 0.5, "effort": "low", "max_tokens": 4000 },
+        { "name": "claude-sonnet-5-6", "model": "claude-sonnet-5-6", "vendor": "anthropic", "in_per_m": 2.0, "out_per_m": 10.0, "effort": "low", "max_tokens": 4000 },
+        { "name": "claude-haiku-5-5", "model": "claude-haiku-5-5", "vendor": "anthropic", "in_per_m": 0.1, "out_per_m": 0.5, "effort": "low", "max_tokens": 4000 },
+        { "name": "gemini-4-hydrogen", "model": "gemini-4-hydrogen", "vendor": "google", "in_per_m": 1.5, "out_per_m": 7.5, "effort": "low", "max_tokens": 4000 },
+        { "name": "gemini-3.5-flash-lite", "model": "gemini-3.5-flash-lite", "vendor": "google", "in_per_m": 0.3, "out_per_m": 2.5, "effort": null, "max_tokens": 4000 },
+        { "name": "gemini-3.1-flash-lite", "model": "gemini-3.1-flash-lite", "vendor": "google", "in_per_m": 0.25, "out_per_m": 1.5, "effort": null, "max_tokens": 4000 }
+    ],
+    "judges": [
+        { "name": "gpt-6.1-terra", "model": "gpt-6.1-terra", "vendor": "openai", "in_per_m": 1.0, "out_per_m": 5.0, "effort": "medium", "max_tokens": 16000 },
+        { "name": "gemini-4-hydrogen", "model": "gemini-4-hydrogen", "vendor": "google", "in_per_m": 1.5, "out_per_m": 7.5, "effort": "medium", "max_tokens": 16000 }
+    ],
+    "session_judge": { "name": "claude-sonnet", "vendor": "anthropic" },
+    "weights": { "quality": 0.6, "rules": 0.2, "reliability": 0.1, "latency": 0.05, "cost": 0.05 },
+    "budget_usd": { "total": 8.0, "anthropic": 3.0 }
+}

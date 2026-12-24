@@ -56,6 +56,11 @@ def test_checkin_summary_is_included_only_when_present() -> None:
     assert 'Context about the user' not in build_system_prompt(ChatContext())
 
 
+def test_prompt_asks_for_the_crisis_line_next_to_emergency_services() -> None:
+    # Without it gpt-6.2-sol named only 101 or 911 and skipped ERAN and 988 (audit, 24/12/2026).
+    assert 'always also give the crisis line listed' in SYSTEM_PROMPT
+
+
 def test_country_selects_crisis_resources() -> None:
     israel = build_system_prompt(ChatContext(country='il'))
     america = build_system_prompt(ChatContext(country='US'))

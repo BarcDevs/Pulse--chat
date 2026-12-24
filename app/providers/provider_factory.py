@@ -50,6 +50,7 @@ def build_provider(settings: Settings, client: httpx.AsyncClient) -> LlmProvider
             settings.openai_model,
             settings.openai_base_url,
             settings.llm_max_output_tokens,
+            settings.openai_reasoning_effort,
         )
     api_key = google_api_key(settings)
     if not api_key:
